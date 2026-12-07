@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플레이스토어 등록 안내 · 토마스 다국어번역학습기</title>
+<style>
+body { margin: 0 auto; max-width: 720px; padding: 18px 14px 40px; background: #f6f1e7; color: #2a241c; font: 16px/1.7 system-ui, -apple-system, "Noto Sans KR", sans-serif; }
+h1 { font-size: 22px; border-bottom: 3px double #2a241c; padding-bottom: 8px; margin-top: 4px; }
+h2 { font-size: 19px; margin: 28px 0 6px; color: #8e2a1e; }
+.box { background: #fffdf8; border: 1px solid #e3d9c6; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+ol { padding-left: 22px; } li { margin: 6px 0; }
+code { background: #efe5d1; padding: 1px 5px; border-radius: 4px; font-size: 14px; word-break: break-all; }
+.warn { background: #fff1e0; border-left: 4px solid #c27a1a; padding: 8px 10px; border-radius: 6px; margin: 10px 0; font-size: 15px; }
+.tip { background: #efe5d1; padding: 8px 10px; border-radius: 6px; margin: 10px 0; font-size: 15px; }
+nav a { display: inline-block; margin: 2px 4px 2px 0; padding: 6px 10px; background: #8e2a1e; color: #fff; border-radius: 16px; text-decoration: none; font-size: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { border-bottom: 1px solid #e3d9c6; padding: 6px 4px; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
+<h1>플레이스토어 등록 안내</h1>
+<p>토마스 다국어번역학습기를 플레이스토어 앱으로 만드는 순서예요. 전체 흐름은 <b>① 웹에 올리기 → ② 안드로이드 앱 파일 만들기 → ③ 플레이스토어 등록</b>이에요. 1~2단계는 <b>컴퓨터</b>로 하시는 게 훨씬 편해요.</p>
+<nav><a href="#s0">준비물</a><a href="#s1">① 웹에 올리기</a><a href="#s2">② 앱 파일</a><a href="#s3">③ 플레이스토어</a><a href="#s4">주의할 점</a></nav>
+
+<h2 id="s0">0. 준비물</h2>
+<div class="box">
+<ul>
+<li><b>thomas_multilang_web.zip</b> 압축을 푼 폴더 (이 안내서도 들어 있어요)</li>
+<li>구글 계정 (플레이스토어 등록용)</li>
+<li>GitHub 계정 (무료, 웹에 올리는 용도)</li>
+<li>구글 개발자 등록비 <b>25달러</b> (한 번만, 카드 결제)</li>
+<li>앱을 미리 써 줄 <b>테스터 12명 이상</b> (개인 계정의 경우, 아래 ③ 참고)</li>
+</ul>
+<table>
+<tr><th>폴더 안 파일</th><th>용도</th></tr>
+<tr><td>index.html</td><td>앱 본체</td></tr>
+<tr><td>manifest.webmanifest, sw.js</td><td>앱으로 설치되게 하는 설정, 오프라인 저장</td></tr>
+<tr><td>icon-*.png, favicon-32.png, apple-touch-icon.png</td><td>앱 아이콘</td></tr>
+<tr><td>privacy.html</td><td>개인정보처리방침 (플레이스토어 필수)</td></tr>
+<tr><td>.nojekyll, .well-known/assetlinks.json</td><td>앱과 웹 주소를 연결하는 파일 (숨김 파일)</td></tr>
+<tr><td>store/ 폴더</td><td>스토어용 그림, 설명문, 이 안내서 (웹에 안 올려도 돼요)</td></tr>
+</table>
+</div>
+
+<h2 id="s1">① 웹에 올리기 (GitHub Pages, 무료)</h2>
+<div class="box">
+<ol>
+<li><b>github.com</b>에서 가입하고 로그인해요. 아이디를 기억해 두세요. (예: <code>thomas123</code>)</li>
+<li>오른쪽 위 <b>+</b> → <b>New repository</b>를 눌러요.</li>
+<li>Repository name에 <b>반드시</b> <code>아이디.github.io</code>를 그대로 써요. (예: <code>thomas123.github.io</code>) <b>Public</b>을 고르고 <b>Create repository</b>를 눌러요.<br><span style="font-size:14px">이렇게 해야 주소가 <code>https://아이디.github.io/</code>가 되어 앱 연결 파일이 제자리에 놓여요.</span></li>
+<li><b>uploading an existing file</b>을 누르고, 압축 푼 폴더의 파일을 끌어다 놓아요. (<b>store 폴더는 빼도 돼요</b>) 아래 <b>Commit changes</b>를 눌러요.</li>
+<li>숨김 파일 확인: 저장소 목록에 <code>.nojekyll</code>과 <code>.well-known</code> 폴더가 없으면 직접 만들어요.
+  <ul>
+  <li><b>Add file → Create new file</b> → 이름에 <code>.nojekyll</code> → 내용 비운 채로 Commit</li>
+  <li><b>Add file → Create new file</b> → 이름에 <code>.well-known/assetlinks.json</code> → 내용에 <code>[]</code> → Commit</li>
+  </ul></li>
+<li><b>Settings → Pages</b>에서 Source를 <b>Deploy from a branch</b>, Branch를 <b>main</b> / <b>(root)</b>로 고르고 <b>Save</b>를 눌러요.</li>
+<li>1~5분 뒤 휴대폰 크롬에서 <code>https://아이디.github.io/</code>를 열어 봐요. 인트로 화면이 나오면 성공이에요. 메뉴에 <b>"앱 설치"</b>가 보이면 앱으로 설치할 준비도 끝난 거예요.</li>
+</ol>
+<div class="tip">여기까지만 해도 다른 사람에게 주소를 알려주면 누구나 "앱 설치"로 쓸 수 있어요. 플레이스토어는 선택이에요.</div>
+</div>
+
+<h2 id="s2">② 안드로이드 앱 파일 만들기 (PWABuilder, 무료)</h2>
+<div class="box">
+<ol>
+<li>컴퓨터에서 <b>pwabuilder.com</b>을 열고 <code>https://아이디.github.io/</code>를 넣어 <b>Start</b>를 눌러요.</li>
+<li>점검이 끝나면 <b>Package For Stores</b> → <b>Android</b> → <b>Generate Package</b>를 눌러요.</li>
+<li>옵션에서 확인할 것:
+  <ul>
+  <li><b>Package ID</b>: 예) <code>io.github.아이디.thomas</code> — 한 번 정하면 못 바꿔요.</li>
+  <li><b>App name</b>: 토마스 다국어번역학습기 / <b>Short name</b>: 토마스 학습기</li>
+  <li><b>Signing key</b>: <b>New</b> (새로 만들기)</li>
+  </ul></li>
+<li><b>Download</b>를 누르면 zip 파일이 받아져요. 안에 <code>.aab</code>(플레이스토어 업로드용), <code>.apk</code>(내 폰 테스트용), <code>signing.keystore</code>, <code>signing-key-info.txt</code>, <code>assetlinks.json</code>이 들어 있어요.</li>
+<li><b>assetlinks.json</b>의 내용을 복사해서 GitHub 저장소의 <code>.well-known/assetlinks.json</code>에 붙여 넣고 Commit해요. (연필 모양 편집 버튼 사용)</li>
+</ol>
+<div class="warn"><b>signing.keystore와 signing-key-info.txt(비밀번호)는 꼭 안전한 곳에 두 군데 이상 보관하세요.</b> 잃어버리면 나중에 앱을 업데이트할 수 없어요.</div>
+</div>
+
+<h2 id="s3">③ 플레이스토어 등록</h2>
+<div class="box">
+<ol>
+<li><b>play.google.com/console</b>에서 개발자 계정을 만들어요. 등록비 25달러와 신원 확인이 필요해요.</li>
+<li><b>앱 만들기</b>: 이름 "토마스 다국어번역학습기", 언어 한국어, 앱, 무료.</li>
+<li><b>앱 콘텐츠</b> 작성:
+  <ul>
+  <li>개인정보처리방침 URL: <code>https://아이디.github.io/privacy.html</code></li>
+  <li>콘텐츠 등급 설문, 타깃 연령, 광고 없음, 데이터 보안 양식</li>
+  </ul></li>
+<li><b>스토어 등록정보</b>: <code>store/스토어_설명문.txt</code>의 글, <code>store/play-icon-512.png</code>, <code>store/feature-graphic.png</code>, 휴대폰 스크린샷 2장 이상을 넣어요.</li>
+<li><b>테스트 → 비공개 테스트</b>에서 트랙을 만들고 PWABuilder의 <code>.aab</code> 파일을 올려요. 테스터 이메일 12개 이상을 등록하고 테스트 링크를 보내요.</li>
+<li><b>앱 서명 연결</b>: <b>설정 → 앱 무결성</b>(App integrity) 화면 아래쪽의 <b>디지털 애셋 링크 JSON</b>을 복사해요. GitHub의 <code>.well-known/assetlinks.json</code>에 <b>추가</b>해요(기존 내용과 합쳐 하나의 목록으로). 이걸 해야 앱 위쪽에 주소창이 안 보이고 일반 앱처럼 열려요.</li>
+<li>테스트 기간이 끝나면 <b>프로덕션 액세스 신청</b> → 심사 → 공개.</li>
+</ol>
+<div class="warn"><b>개인 계정의 테스트 조건</b>: 2023년 11월 13일 이후에 만든 개인 개발자 계정은, 프로덕션(전체 공개)을 신청하기 전에 <b>테스터 12명 이상이 14일 연속</b> 비공개 테스트에 참여해야 해요. 중간에 빠지는 사람이 있을 수 있으니 15~20명 정도 모으시는 게 안전해요. 사업자 계정은 이 조건이 없어요.</div>
+<div class="tip"><b>데이터 보안 양식 참고</b>: 이 앱은 제작자 서버로 정보를 보내지 않지만, 입력한 글자가 번역 서비스로 보내지고 음성은 크롬의 음성 인식으로 처리돼요. 양식은 privacy.html 내용을 보면서 사실대로 답해 주세요. 판단이 어려우면 질문 옆 도움말 링크를 확인하세요.</div>
+</div>
+
+<h2 id="s4">주의할 점</h2>
+<div class="box">
+<ul>
+<li><b>기존 학습 기록 옮기기</b>: 파일로 쓰던 기록·학습장·메모는 앱으로 자동으로 넘어가지 않아요. 파일 버전에서 더보기 → 백업 → <b>내보내기</b>, 앱에서 <b>불러오기</b>를 해 주세요.</li>
+<li><b>앱 내용 고치기</b>: 나중에 내용을 바꿀 때는 GitHub의 <code>index.html</code>만 바꾸면 앱에도 반영돼요. 플레이스토어에 다시 올릴 필요가 없어요. 다만 <code>sw.js</code> 첫 줄의 <code>thomas-ml-v2-1</code> 숫자를 하나 올려 주면 이용자 폰의 저장본도 빨리 바뀌어요.</li>
+<li><b>민난어 AI 음성</b>: 意傳(ithuan.tw)의 공개 시범 서비스예요. 1분에 약 3번 제한이 있고, 많은 사람이 쓰는 앱으로 배포한다면 意傳에 사용 허락이나 유료 API를 문의해 보시길 권해요.</li>
+<li><b>개발자 이메일</b>: Play 스토어는 앱 정보에 <b>공개 개발자 이메일</b>을 꼭 적게 해요. 개인 메일을 숨기려면 앱 문의용 메일을 하나 새로 만들어 그 주소를 쓰세요. 앱 안의 문의는 <b>토마스에게 문의</b> 버튼(Web3Forms)으로 받아요.</li>
+<li><b>상업적 이용 확인</b>: 광고나 유료 기능을 넣기 전에 MyMemory와 意傳(민난어 AI 음성)에 상업 이용 조건을 문의해 답을 받아 두세요.</li>
+<li><b>무료 번역 한도</b>: MyMemory는 이용자 기기별로 하루 약 5,000자예요(이메일 등록 시 약 50,000자).</li>
+<li>등록 절차와 요건은 구글 정책에 따라 바뀔 수 있어요. 막히는 화면이 있으면 그 화면 문구를 알려주세요.</li>
+</ul>
+</div>
+<p style="text-align:center;color:#6f6556;font-size:13px">토마스 다국어번역학습기 버전 2 · © 2026 토마스</p>
+</body>
+</html>
