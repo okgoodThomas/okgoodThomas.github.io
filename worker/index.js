@@ -1,4 +1,5 @@
 // 토마스 다국어말하기연습기 — DeepL 번역 중계 (Cloudflare Worker)
+// 배포: Cloudflare Workers Builds (GitHub 연결, 경로 /worker)
 // DeepL 키는 Cloudflare 설정의 비밀 변수 DEEPL_KEY 에만 저장합니다.
 const ALLOW = ['https://okgoodthomas.github.io', 'null'];
 
