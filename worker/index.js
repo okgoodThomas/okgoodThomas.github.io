@@ -38,10 +38,12 @@ export default {
       }
       if (path === '/translate' && req.method === 'POST') {
         const b = await req.json();
-        const text = String(b.text || '').slice(0, 500);
-        if (!text || !b.target) return json({ error: 'bad request' }, 400, origin);
-        const body = { text: [text], target_lang: String(b.target).toUpperCase() };
+        const many = Array.isArray(b.texts);
+        const list = (many ? b.texts : [b.text]).slice(0, 50).map(t => String(t || '').slice(0, 500));
+        if (!list.length || !list[0] || !b.target || list.join('').length > 5000) return json({ error: 'bad request' }, 400, origin);
+        const body = { text: list, target_lang: String(b.target).toUpperCase() };
         if (b.source) body.source_lang = String(b.source).toUpperCase();
+        if (b.context) body.context = String(b.context).slice(0, 1000);
         const r = await fetch(base + '/v2/translate', {
           method: 'POST',
           headers: { ...auth, 'Content-Type': 'application/json' },
@@ -49,7 +51,8 @@ export default {
         });
         if (!r.ok) return json({ error: 'deepl ' + r.status }, r.status, origin);
         const d = await r.json();
-        return json({ text: d.translations && d.translations[0] ? d.translations[0].text : '' }, 200, origin);
+        const out = (d.translations || []).map(x => x.text);
+        return json(many ? { texts: out } : { text: out[0] || '' }, 200, origin);
       }
       return json({ ok: true, app: 'thomas-speaking' }, 200, origin);
     } catch (e) {
