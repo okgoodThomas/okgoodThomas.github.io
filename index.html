@@ -1155,18 +1155,25 @@ var DLMAP = {
   'ru': ['RU', 'RU'], 'vi': ['VI', 'VI'], 'id': ['ID', 'ID'], 'ms': ['MS', 'MS'], 'tl': ['TL', 'TL'], 'th': ['TH', 'TH'],
   'my': ['MY', 'MY'], 'hi': ['HI', 'HI'], 'ar': ['AR', 'AR'], 'tr': ['TR', 'TR']
 };
-function dlInit() {
-  try {
-    var c = JSON.parse(localStorage.getItem('dl_langs') || 'null');
-    if (c && Date.now() - c.t < 86400000 * 3) { DLT = c.l; return; }
-  } catch (e) {}
-  fetch(DL + '/languages').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    if (!Array.isArray(j)) return;
+var DLP = null;
+function dlInit(force) {
+  if (!force) {
+    try {
+      var c = JSON.parse(localStorage.getItem('dl_langs') || 'null');
+      if (c && Date.now() - c.t < 86400000 * 3) { DLT = c.l; return Promise.resolve(true); }
+    } catch (e) {}
+  }
+  if (DLP) return DLP;
+  DLP = fetch(DL + '/languages').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!Array.isArray(j) || !j.length) return false;
     DLT = {};
     j.forEach(function (x) { if (x && x.language) DLT[String(x.language).toUpperCase()] = 1; });
     try { localStorage.setItem('dl_langs', JSON.stringify({ t: Date.now(), l: DLT })); } catch (e) {}
-  }).catch(function () {});
+    return true;
+  }).catch(function () { return false; }).then(function (ok) { DLP = null; return ok; });
+  return DLP;
 }
+function dlReady() { return DLT || DLOFF ? Promise.resolve() : Promise.race([dlInit(true), wait(4000)]); }
 function dlCan(from, to) {
   if (DLOFF || !DLT) return false;
   var a = DLMAP[from], b = DLMAP[to];
@@ -2628,9 +2635,9 @@ function search() {
   var res = {};
   res[src] = { text: text };
   var targets = LANGS.filter(function (l) { return l.id !== src && !l.derived && l.id !== 'zhtw' && (l.id !== 'zh' || src !== 'zhtw') && (visible(l) || l.id === ui()); });
-  pool(targets, 3, function (l) {
+  dlReady().then(function () { return pool(targets, 3, function (l) {
     return mm(text, SL.mm, l.mm).then(function (t) { res[l.id] = { text: t }; });
-  }).then(function () {
+  }); }).then(function () {
     return makeChinese(res, src, text);
   }).then(function () {
     if (res.zhtw) res.nan = { text: toNan(res.zhtw.text) };

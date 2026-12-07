@@ -19,21 +19,38 @@ export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
-    if (!ALLOW.includes(origin)) return json({ error: 'forbidden' }, 403, origin);
+    if (!ALLOW.includes(origin) && new URL(req.url).pathname !== '/check') return json({ error: 'forbidden' }, 403, origin);
     if (!env.DEEPL_KEY) return json({ error: 'no key' }, 500, origin);
 
     const key = env.DEEPL_KEY.trim();
-    const base = key.endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
     const auth = { 'Authorization': 'DeepL-Auth-Key ' + key };
+    // 키 종류에 따라 접속 주소가 다르므로 두 곳을 모두 시도하고, 된 곳을 기억한다
+    const BASES = key.endsWith(':fx') ? ['https://api-free.deepl.com', 'https://api.deepl.com'] : ['https://api.deepl.com', 'https://api-free.deepl.com'];
+    if (globalThis.__dlBase) BASES.unshift(globalThis.__dlBase);
+    async function dl(p, init) {
+      let last = null;
+      for (const base of [...new Set(BASES)]) {
+        const r = await fetch(base + p, init);
+        if (r.status !== 403 && r.status !== 401) { globalThis.__dlBase = base; return r; }
+        last = r;
+      }
+      return last;
+    }
     const path = new URL(req.url).pathname;
 
     try {
       if (path === '/languages') {
-        const r = await fetch(base + '/v2/languages?type=target', { headers: auth });
+        const r = await dl('/v2/languages?type=target', { headers: auth });
         return json(await r.json(), r.status, origin);
       }
+      if (path === '/check') {
+        const r = await dl('/v2/usage', { headers: auth });
+        let detail = '';
+        try { detail = JSON.stringify(await r.json()); } catch (e) {}
+        return json({ deepl: r.status, endpoint: globalThis.__dlBase || 'none', keyType: key.endsWith(':fx') ? 'free(:fx)' : 'other', keyLength: key.length, detail }, 200, origin);
+      }
       if (path === '/usage') {
-        const r = await fetch(base + '/v2/usage', { headers: auth });
+        const r = await dl('/v2/usage', { headers: auth });
         return json(await r.json(), r.status, origin);
       }
       if (path === '/translate' && req.method === 'POST') {
@@ -45,7 +62,7 @@ export default {
         if (b.source) body.source_lang = String(b.source).toUpperCase();
         if (b.context) body.context = String(b.context).slice(0, 1000);
         if (b.xml) body.tag_handling = 'xml';
-        const r = await fetch(base + '/v2/translate', {
+        const r = await dl('/v2/translate', {
           method: 'POST',
           headers: { ...auth, 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
