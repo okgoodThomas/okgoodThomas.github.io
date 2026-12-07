@@ -456,7 +456,8 @@ function pinyinToZhuyin(str) {
 var LANGS = [
   { id: 'ko', ko: '한국어', en: 'Korean', name: '한국어', mm: 'ko', voice: 'ko-KR', rec: 'ko-KR' },
   { id: 'en', ko: '영어', en: 'English', name: 'English', mm: 'en', voice: 'en-US', rec: 'en-US', wiki: 'English' },
-  { id: 'zh', ko: '중국어', en: 'Chinese (Mandarin)', name: '中文 普通话', mm: 'zh-CN', voice: 'zh-CN', rec: 'zh-CN', lock: true },
+  { id: 'zh', ko: '중국어(간체)', en: 'Chinese (Simplified)', name: '中文 简体', mm: 'zh-CN', voice: 'zh-CN', rec: 'zh-CN', lock: true, han: true },
+  { id: 'zhtw', ko: '중국어(번체)', en: 'Chinese (Traditional, Taiwan)', name: '繁體 臺灣', mm: 'zh-TW', voice: 'zh-TW', rec: 'zh-TW', han: true },
   { id: 'yue', ko: '광둥어', en: 'Cantonese', name: '廣東話', mm: 'zh-HK', voice: 'zh-HK', rec: 'yue-Hant-HK' },
   { id: 'nan', ko: '민난어', en: 'Taiwanese (Hokkien)', name: '臺語', mm: 'zh-TW', voice: 'nan-TW', lock: true, derived: true },
   { id: 'ja', ko: '일본어', en: 'Japanese', name: '日本語', mm: 'ja', voice: 'ja-JP', rec: 'ja-JP', kuro: true },
@@ -985,7 +986,7 @@ STR.tr = {
 
 
 /* ===== 화면 언어 ===== */
-var UISET = { ko: 'ko', en: 'en', zh: 'zhs', yue: 'zht', nan: 'zht' };
+var UISET = { ko: 'ko', en: 'en', zh: 'zhs', zhtw: 'zht', yue: 'zht', nan: 'zht' };
 function ui() { return S.set.ui && byId(S.set.ui) ? S.set.ui : 'ko'; }
 function isKo() { return ui() === 'ko'; }
 function T(k, vars) {
@@ -1000,7 +1001,7 @@ function LN(l) { var u = ui(); if (!l) return ''; if (u === 'ko') return l.ko; i
 function meanMm() { return byId(ui()).mm; }
 function guessUi() {
   var n = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
-  if (/^zh-(tw|hant)/.test(n)) return 'nan';
+  if (/^zh-(tw|hant)/.test(n)) return 'zhtw';
   if (/^zh-(hk|mo)/.test(n)) return 'yue';
   var b = n.split('-')[0];
   if (b === 'fil') b = 'tl';
@@ -1014,7 +1015,7 @@ function uiOptions() {
 }
 function applyUi() {
   var L = byId(ui());
-  document.documentElement.lang = L.id === 'nan' ? 'zh-Hant-TW' : L.mm;
+  document.documentElement.lang = L.id === 'nan' || L.id === 'zhtw' ? 'zh-Hant-TW' : L.mm;
   document.documentElement.dir = L.rtl ? 'rtl' : 'ltr';
   $('helpbox').innerHTML = isKo() ? HELP_KO : HELP_EN;
   $('licbox').innerHTML = isKo() ? LIC_KO : LIC_EN;
@@ -1086,7 +1087,7 @@ function initSelects() {
 function detect(t) {
   if (/[가-힣]/.test(t)) return 'ko';
   if (/[぀-ヿ]/.test(t)) return 'ja';
-  if (/[一-鿿]/.test(t)) return 'zh';
+  if (/[一-鿿]/.test(t)) return isTrad(t) ? 'zhtw' : 'zh';
   if (/[฀-๿]/.test(t)) return 'th';
   if (/[က-႟]/.test(t)) return 'my';
   if (/[؀-ۿ]/.test(t)) return 'ar';
@@ -1296,7 +1297,7 @@ function hiRom(text) {
 }
 
 /* ===== 문장 IPA (위키낱말사전) ===== */
-var NOSPACE = { zh: 1, yue: 1, ja: 1, th: 1, my: 1 };
+var NOSPACE = { zh: 1, zhtw: 1, yue: 1, ja: 1, th: 1, my: 1 };
 function sentWords(text, id) {
   var arr;
   if (NOSPACE[id] && window.Intl && Intl.Segmenter) {
@@ -1586,7 +1587,7 @@ function say(text, L) {
   u.rate = rate();
   var v = findVoice(L.voice, L.alias);
   if (v) u.voice = v;
-  else if (L.id !== 'zh' && L.id !== 'yue') toast(T('t_novoice', { lang: LN(L) }));
+  else if (!L.han && L.id !== 'yue') toast(T('t_novoice', { lang: LN(L) }));
   setTimeout(function () { speechSynthesis.speak(u); }, 60);
 }
 function sayOne(text, lang, pitch, r, tok) {
@@ -1752,7 +1753,7 @@ function listen(lang, h) {
 var PUNCT = /[\s.,!?;:"'“”‘’()\[\]{}<>«»¿¡。、，．！？；：「」『』（）…·\-–—\/\\|@#$%^&*_+=~`؟،।]/g;
 function normS(s, id) {
   s = String(s || '').toLowerCase();
-  if ((id === 'zh' || id === 'yue') && t2s) { try { s = t2s(s); } catch (e) {} }
+  if ((id === 'zh' || id === 'zhtw' || id === 'yue') && t2s) { try { s = t2s(s); } catch (e) {} }
   return s.replace(/[ً-ْٰ]/g, '').replace(PUNCT, '');
 }
 function lev(a, b) {
@@ -2379,6 +2380,7 @@ var GRAM_EN = {
 };
 
 function gramFor(id) {
+  if (id === 'zhtw') id = 'zh';
   var g = GRAM[id];
   if (!g) return null;
   if (isKo()) return g;
@@ -2392,6 +2394,7 @@ var TERMS = {
   ko: '이 프로그램의 번역에는 오류가 있을 수 있으며, 그 오류로 인해 생긴 피해에 대해 제작자는 책임지지 않습니다. 또한 이 프로그램의 기능을 절대 불법적인 용도로 사용해서는 안 됩니다. 이 내용에 동의하시면 시작해 주세요.',
   en: 'Translations in this program may contain errors, and the creator is not responsible for any damage caused by such errors. You must never use the features of this program for any illegal purpose. If you agree to these terms, please start.',
   zh: '本程序的翻译可能存在错误，制作者对因这些错误造成的任何损失不承担责任。此外，严禁将本程序的功能用于任何违法用途。如果您同意以上内容，请开始使用。',
+  zhtw: '本程式的翻譯可能有錯誤，製作者對因這些錯誤造成的任何損失不承擔責任。此外，嚴禁將本程式的功能用於任何違法用途。如果您同意以上內容，請開始使用。',
   yue: '呢個程式嘅翻譯可能會有錯誤，製作者唔會為呢啲錯誤所造成嘅任何損失負責。另外，絕對唔可以將呢個程式嘅功能用喺任何違法用途。如果你同意以上內容，請開始使用。',
   nan: '這个程式的翻譯可能有毋著的所在，因為按呢造成的損失，製作者無負責任。閣再，絕對袂使共這个程式的功能用佇違法的用途。若是你同意頂面的內容，請開始使用。',
   ja: '本プログラムの翻訳には誤りが含まれる場合があり、その誤りによって生じたいかなる損害についても、制作者は責任を負いません。また、本プログラムの機能を違法な目的で使用することは固く禁じます。以上の内容に同意される場合は、開始してください。',
@@ -2421,19 +2424,26 @@ function showTerms() {
 }
 
 /* ===== 검색 ===== */
+function simp(t) { try { return t2s ? t2s(t) : t; } catch (e) { return t; } }
+function isTrad(t) { if (!t2s) return ui() === 'zhtw' || ui() === 'nan'; return simp(t) !== t; }
 function makeChinese(res, src, text) {
+  /* 간체(zh)와 번체·대만(zhtw)은 같은 문장을 글자만 바꿔 만든다 */
+  if (src === 'zhtw') {
+    res.zh = { text: simp(text) };
+    if (t2s) return Promise.resolve();
+    return mm(text, 'zh-TW', 'zh-CN').then(function (t) { res.zh.text = t; });
+  }
   var z = res.zh;
   if (!z) return Promise.resolve();
   if (t2s && s2t) {
-    try { z.text = t2s(z.text); z.trad = s2t(z.text); } catch (e) { z.trad = ''; }
-    return Promise.resolve();
+    try { z.text = t2s(z.text); res.zhtw = { text: s2t(z.text) }; return Promise.resolve(); } catch (e) {}
   }
-  if (src === 'zh') { z.trad = z.text; return Promise.resolve(); }
-  return mm(text, byId(src).mm, 'zh-TW').then(function (t) { z.trad = t; });
+  return mm(text, byId(src).mm, 'zh-TW').then(function (t) { res.zhtw = { text: t }; });
 }
 function fillPron(id, r) {
   var L = byId(id), p;
-  if (id === 'zh') p = zhInfo(r.text).then(function (o) { r.pron = o.pron; r.zy = o.zy; });
+  if (id === 'zh') p = zhInfo(r.text).then(function (o) { r.pron = o.pron; });
+  else if (id === 'zhtw') p = zhInfo(simp(r.text)).then(function (o) { r.pron = o.zy; });
   else if (id === 'yue') p = jyut(r.text).then(function (t) { r.pron = t; });
   else if (id === 'nan') p = nanInfo(r.text).then(function (o) { Object.assign(r, o); });
   else if (L.kuro) p = jaInfo(r.text).then(function (o) { r.pron = o.rom; r.kana = o.kana; });
@@ -2459,13 +2469,13 @@ function search() {
   msg(T('m_trans') + ' (' + LN(SL) + ')');
   var res = {};
   res[src] = { text: text };
-  var targets = LANGS.filter(function (l) { return l.id !== src && !l.derived && (visible(l) || l.id === ui()); });
+  var targets = LANGS.filter(function (l) { return l.id !== src && !l.derived && l.id !== 'zhtw' && (l.id !== 'zh' || src !== 'zhtw') && (visible(l) || l.id === ui()); });
   Promise.all(targets.map(function (l) {
     return mm(text, SL.mm, l.mm).then(function (t) { res[l.id] = { text: t }; });
   })).then(function () {
     return makeChinese(res, src, text);
   }).then(function () {
-    if (res.zh) res.nan = { text: toNan(res.zh.trad || res.zh.text) };
+    if (res.zhtw) res.nan = { text: toNan(res.zhtw.text) };
     msg(T('m_pron'));
     return Promise.all(Object.keys(res).map(function (id) { return (visible(byId(id)) || id === src) ? fillPron(id, res[id]) : null; }));
   }).then(function () {
@@ -2506,7 +2516,7 @@ function cardHTML(l) {
   h += '<div class="head"><div class="idx">' + esc(LN(l)) + '<small>' + (id === current.src ? esc(T('input')) : esc(ui() === 'ko' || ui() === 'en' ? l.name : l.en)) + '</small></div>';
   h += '<div class="hwrap" data-act="toggle" data-l="' + id + '">';
   h += '<div class="hw serif" lang="' + l.mm + '"' + (l.rtl ? ' dir="rtl"' : '') + '>' + esc(r.text) + '</div>';
-  if (id === 'zh' && r.trad && r.trad !== r.text) h += '<div class="hw2 serif" lang="zh-Hant">' + esc(r.trad) + '</div>';
+  if (id === 'zh' && r.trad && r.trad !== r.text && !current.res.zhtw) h += '<div class="hw2 serif" lang="zh-Hant">' + esc(r.trad) + '</div>';
   var pr = mainPron(id, r);
   if (pr) h += '<div class="pr">' + esc(pr) + '</div>';
   h += '<div class="hint">' + esc(T(open ? 'close' : 'open')) + '</div></div>';
@@ -2516,7 +2526,8 @@ function cardHTML(l) {
 }
 function bodyHTML(l, r) {
   var id = l.id, h = '<div class="body">';
-  if (id === 'zh') h += pf('zh', 'pron', T('f_pinyin'), r.pron) + pf('zh', 'zy', T('f_zhuyin'), r.zy) + pf('zh', 'trad', T('f_trad'), r.trad);
+  if (id === 'zh') h += pf('zh', 'pron', T('f_pinyin'), r.pron);
+  else if (id === 'zhtw') h += pf('zhtw', 'pron', T('f_zhuyin'), r.pron);
   else if (id === 'nan') {
     h += pf('nan', 'pron', T('f_tl'), r.pron) + pf('nan', 'poj', T('f_poj'), r.poj) + pf('nan', 'tps', T('f_tps'), r.tps);
     if (isKo()) h += pf('nan', 'hg', T('f_hg'), r.hg);
@@ -2527,7 +2538,6 @@ function bodyHTML(l, r) {
     if (id === 'ru') h += pf('ru', 'rom', T('f_rom'), r.rom);
   }
   h += '<div class="acts">';
-  if (id === 'zh') h += btn('speakzh', esc(T('b_tw')), 'b-ink', id);
   if (id === 'nan') h += btn('nanrec', esc(T('b_rec')), 'b-ink', id) + btn('nanai', esc(T('b_ai')), 'b-ink', id) + btn('tone', esc(T('b_tone')), 'b-red', id);
   else h += btn('follow', ICON.mic + esc(T('b_follow')), 'b-red', id);
   if (id !== 'ko') h += btn('words', esc(T('b_words')), 'b-green', id) + btn('grammar', esc(T('b_gram')), 'b-purple', id);
@@ -2621,7 +2631,7 @@ function showTone(id) {
 function segWords(id, r) {
   if (id === 'nan' && r.segs) return r.segs.filter(function (s) { return s.tl && s.tl !== '?'; }).map(function (s) { return { w: s.w, pron: s.tl, aid: s.aid }; });
   var text = r.text, out = [];
-  var loc = { zh: 'zh', yue: 'zh-Hant', ja: 'ja' }[id] || byId(id).mm;
+  var loc = { zh: 'zh', zhtw: 'zh-Hant', yue: 'zh-Hant', ja: 'ja' }[id] || byId(id).mm;
   if (window.Intl && Intl.Segmenter) {
     Array.from(new Intl.Segmenter(loc, { granularity: 'word' }).segment(text)).forEach(function (s) { if (s.isWordLike) out.push(s.segment); });
   } else if (HAN.test(text)) {
@@ -2634,7 +2644,8 @@ function segWords(id, r) {
 }
 function wordPron(id, w) {
   var L = byId(id);
-  if (id === 'zh') return zhInfo(w).then(function (o) { return o.pron + (o.zy ? ' · ' + o.zy : ''); });
+  if (id === 'zh') return zhInfo(w).then(function (o) { return o.pron; });
+  if (id === 'zhtw') return zhInfo(simp(w)).then(function (o) { return o.zy; });
   if (id === 'yue') return jyut(w);
   if (L.kuro) return jaInfo(w).then(function (o) { return o.rom + (o.kana && o.kana !== w ? ' · ' + o.kana : ''); });
   if (L.deva) return Promise.resolve(hiRom(w));
@@ -2702,7 +2713,7 @@ function uiMean() {
 
 /* ===== 문법 학습 ===== */
 function grammarText(id) {
-  var r = current.res[id], g = gramFor(id), txt = r.text + ' ' + (r.trad || '');
+  var r = current.res[id], g = gramFor(id), txt = r.text + ' ' + (r.trad || '') + ' ' + (id === 'zhtw' ? simp(r.text) : '');
   var lines = [LN(byId(id)) + ' — ' + r.text, '', T('g_base') + ': ' + g.base];
   g.pts.forEach(function (p) { p.re.lastIndex = 0; if (p.re.test(txt)) lines.push('', '• ' + p.t, p.d + (p.ex ? '\n  ' + p.ex : '')); });
   return lines.join('\n');
@@ -2713,7 +2724,7 @@ function showGrammar(id) {
   pan.hidden = false; pan.dataset.k = 'g';
   var r = current.res[id], g = gramFor(id);
   if (!g) { pan.innerHTML = '<div class="sub">' + esc(T('g_nodata')) + '</div>'; return; }
-  var txt = r.text + ' ' + (r.trad || '');
+  var txt = r.text + ' ' + (r.trad || '') + ' ' + (id === 'zhtw' ? simp(r.text) : '');
   var h = '<div class="gnote"><b>' + esc(T('g_base')) + '</b><br>' + esc(g.base) + '</div>', found = 0;
   g.pts.forEach(function (p, i) {
     p.re.lastIndex = 0;
@@ -2743,7 +2754,7 @@ function saveSentence(id) {
   var mean = id === ui() ? '' : uiMean();
   var p = (mean || id === ui()) ? Promise.resolve(mean) : mm(r.text, byId(id).mm, meanMm());
   p.then(function (m) {
-    var o = { lang: id, kind: 'sentence', text: id === 'zh' && r.trad && r.trad !== r.text ? r.text + ' / ' + r.trad : r.text, say: r.text, pron: pron, mean: m };
+    var o = { lang: id, kind: 'sentence', text: r.text, say: r.text, pron: pron, mean: m };
     if (id === 'nan') { o.tl = r.pron; o.segs = (r.segs || []).map(function (s) { return { w: s.w, tl: s.tl, aid: s.aid }; }); }
     addNote(o);
   });
@@ -2915,7 +2926,6 @@ function checkDevice() {
       if (l.id === 'nan') { lines.push('✓ ' + T('dev_nan')); return; }
       lines.push((findVoice(l.voice, l.alias) ? '✓ ' : '✗ ') + LN(l));
     });
-    lines.push((findVoice('zh-TW') ? '✓ ' : '✗ ') + T('dev_tw'));
   }
   $('voiceinfo').innerHTML = lines.map(esc).join('<br>') + '<br>' + esc(T('dev_hint'));
 }
@@ -3199,8 +3209,8 @@ window.addEventListener('scroll', function () { $('totop').hidden = window.scrol
 $('contact').addEventListener('click', function (e) { if (e.target === $('contact')) closeContact(); });
 
 /* ===== 도움말 · 라이선스 ===== */
-var HELP_KO = "<details class=\"help\"><summary>처음 쓰는 방법</summary><div class=\"c\">\n<ol>\n<li>처음 열면 나오는 <b>사용 전 안내</b>에서 이용 동의 문구를 읽고 동의한 뒤 시작해요. 맨 위 <b>언어 선택 · Language</b>에서 고른 언어로 버튼과 안내, 동의 문구가 모두 바뀌어요. 나중에 더보기 → 화면 언어에서 바꿀 수 있어요.</li>\n<li>아래 입력칸에 단어나 문장을 쓰거나, 빨간 <b>마이크</b>를 누르고 말해요.</li>\n<li><b>검색</b>을 누르면 켜 둔 모든 언어로 번역되고 발음이 표시돼요.</li>\n<li>언어 카드 오른쪽의 둥근 <b>듣기</b> 버튼으로 들어 보세요.</li>\n<li>카드를 누르면 펼쳐져서 <b>따라 말하기 · 단어 · 문법 · 저장</b> 버튼이 나와요.</li>\n<li>모은 단어·문장은 <b>복습</b> 탭에서 \"뜻 보고 → 외국어로 말하기\"로 연습해요.</li>\n</ol>\n<div class=\"tip\">한 손으로 쓰기 좋게 자주 쓰는 버튼은 모두 화면 아래쪽에 있어요. 오른쪽 아래 화살표를 누르면 맨 위로 올라가요.</div>\n</div></details>\n\n<details class=\"help\"><summary>음성 입력 (말로 검색)</summary><div class=\"c\">\n<ol>\n<li>입력칸 위 오른쪽 <b>\"말할 언어\"</b>에서 말할 언어를 골라요. (처음엔 한국어)</li>\n<li>빨간 마이크를 누르고 말한 뒤 잠시 멈추면 끝나요. 말하는 동안 글자가 실시간으로 채워져요.</li>\n<li>알아들은 내용을 확인하고, 틀린 곳이 있으면 고친 뒤 <b>검색</b>을 눌러요.</li>\n</ol>\n<ul>\n<li>처음 쓸 때 마이크 권한을 물어보면 <b>허용</b>을 눌러 주세요.</li>\n<li>음성 인식은 인터넷이 연결되어 있어야 해요.</li>\n<li>민난어는 브라우저가 음성 인식을 지원하지 않아요. 중국어로 말하면 민난어로도 바뀌어요.</li>\n<li>\"입력 언어\"를 고르면 \"말할 언어\"도 같이 바뀌어요.</li>\n</ul>\n<div class=\"tip\">마이크가 안 되면: 크롬이나 삼성 인터넷 최신 버전으로 파일을 열어 주세요. 카카오톡이나 파일 앱의 미리보기 화면에서는 마이크가 막힐 수 있어요. 막혔다면 주소창 왼쪽 아이콘 → 권한에서 마이크를 허용해 주세요.</div>\n</div></details>\n\n<details class=\"help\"><summary>따라 말하기와 발음 점수</summary><div class=\"c\">\n<p>펼친 카드의 <b>따라 말하기</b>, 단어 목록의 빨간 마이크, 복습 카드의 <b>말해 보기</b>에서 쓸 수 있어요.</p>\n<ol>\n<li>버튼을 누르고 화면의 문장을 소리 내어 말해요.</li>\n<li>음성 인식기가 알아들은 말과 원래 문장을 비교해 <b>0~100점</b>을 보여 줘요.</li>\n<li>초록 글자는 잘 전달된 부분, <b>빨간 물결 밑줄</b>은 다르게 알아들은 부분이에요. 빨간 부분만 다시 연습해 보세요.</li>\n</ol>\n<table>\n<tr><th>점수</th><th>뜻</th></tr>\n<tr><td>90 이상</td><td>원어민도 잘 알아들을 수준</td></tr>\n<tr><td>75~89</td><td>대부분 전달됨, 일부만 다듬기</td></tr>\n<tr><td>50~74</td><td>절반 정도 전달됨</td></tr>\n<tr><td>50 미만</td><td>듣기로 먼저 따라 한 뒤 다시</td></tr>\n</table>\n<div class=\"tip\">점수는 \"기계가 알아들은 정도\"예요. 억양이나 자연스러움까지 평가하지는 않아요. 복습 카드에서 받은 최고 점수는 학습장에 기록돼요.</div>\n</div></details>\n\n<details class=\"help\"><summary>민난어(대만어) 소리 — 3가지 방식</summary><div class=\"c\">\n<p>말하기 학습에 가장 정확한 소리부터 차례로 시도하고, 안 되면 다음 방식으로 넘어가요.</p>\n<table>\n<tr><th>방식</th><th>설명</th></tr>\n<tr><td><b>AI 문장</b></td><td>대만 회사 意傳의 대만어 음성합성. 문장 전체를 성조 변화까지 자연스럽게 읽어요. 무료 시범 서비스라 <b>1분에 3번</b>까지예요.</td></tr>\n<tr><td><b>원어민 녹음</b></td><td>대만 교육부 사전(萌典)의 실제 원어민 단어 녹음을 이어서 들려줘요. 단어 하나하나는 가장 정확하지만, 단어를 따로 읽어서 문장 속 성조 변화는 없어요.</td></tr>\n<tr><td><b>한글 음성+성조</b></td><td>한글 근사 발음을 한국어 음성으로 읽으면서, 음절마다 성조 높이를 적용해요. 각 음절 앞에 성조 멜로디가 먼저 나와요. 인터넷 서비스가 안 될 때도 쓸 수 있어요.</td></tr>\n</table>\n<ul>\n<li>카드의 둥근 <b>듣기</b>: AI 문장 → 안 되면 원어민 단어 녹음 → 녹음이 없는 단어는 한글 음성+성조</li>\n<li>단어 듣기: 원어민 녹음 → AI → 한글 음성+성조</li>\n</ul>\n<h3>성조 연습</h3>\n<p>민난어 카드를 펼치고 <b>성조 연습</b>을 누르면 음절마다 실제로 말할 때의 성조 곡선이 나와요. \"2→1\"처럼 표시된 건 본래 2성이 문장 속에서 1성으로 바뀐다는 뜻이에요. 음절을 누르면 그 음절만 들려요.</p>\n<table>\n<tr><th>성조</th><th>표기</th><th>느낌</th></tr>\n<tr><td>1</td><td>a</td><td>높고 평평하게</td></tr>\n<tr><td>2</td><td>á</td><td>높은 데서 뚝 떨어지게</td></tr>\n<tr><td>3</td><td>à</td><td>낮게 내려가게</td></tr>\n<tr><td>4</td><td>ah·ap·at·ak</td><td>중간 높이로 짧게 끊기게</td></tr>\n<tr><td>5</td><td>â</td><td>낮은 데서 올라가게</td></tr>\n<tr><td>7</td><td>ā</td><td>중간 높이로 평평하게</td></tr>\n<tr><td>8</td><td>a̍h</td><td>높고 짧게 끊기게</td></tr>\n</table>\n<div class=\"tip\"><b>변조 규칙(간단)</b>: 한 구절의 마지막 음절만 본래 성조로 읽고, 앞 음절은 1→7, 7→3, 3→2, 2→1, 5→7, 4→8(-h로 끝나면 2), 8→4(-h로 끝나면 3)로 바뀌어요.</div>\n<div class=\"tip\">민난어 문장은 번체 중국어를 대만어 어휘로 일부 바꾼 근사 변환이에요.</div>\n</div></details>\n\n<details class=\"help\"><summary>언어별 발음 표기</summary><div class=\"c\">\n<table>\n<tr><th>언어</th><th>표기</th></tr>\n<tr><td>중국어</td><td>간체·번체, 병음, 주음부호</td></tr>\n<tr><td>광둥어</td><td>월핑(숫자 1~6은 성조)</td></tr>\n<tr><td>민난어</td><td>대만어 로마자(Tâi-lô), 백화자(POJ), 방음부호, 한글 근사 발음</td></tr>\n<tr><td>일본어</td><td>로마자(헵번식)와 히라가나 읽기</td></tr>\n<tr><td>힌디어</td><td>로마자(규칙 변환)</td></tr>\n<tr><td>영어·프랑스어·독일어·스페인어·포르투갈어·이탈리아어·러시아어·베트남어·인도네시아어·말레이어·필리핀어·튀르키예어·태국어·미얀마어·아랍어</td><td>IPA 발음기호 (러시아어는 로마자도)</td></tr>\n</table>\n<p class=\"sub\">IPA는 위키낱말사전에서 단어별로 찾아와요. 없는 단어는 비어 있을 수 있고, 펼친 카드에서 직접 고쳐 쓸 수 있어요.</p>\n</div></details>\n\n<details class=\"help\"><summary>단어 · 문법 · 학습장 · 복습</summary><div class=\"c\">\n<ul>\n<li><b>단어</b>: 문장을 단어로 나눠 발음과 화면 언어의 뜻을 보여 줘요. 단어마다 듣기, 따라 말하기, ☆ 저장이 있어요.</li>\n<li><b>문법</b>: 언어의 기본 어순과, 문장 속에 쓰인 문법 포인트를 예문과 함께 보여 줘요.</li>\n<li><b>학습장</b>: 저장한 단어·문장·문법이 언어별로 모여요. ★ 즐겨찾기, 찾기, 뜻 고쳐 쓰기가 돼요.</li>\n<li><b>복습</b>: 단계가 낮은(덜 외운) 카드부터 나와요. \"알아요\"는 단계 +1, \"다시 볼래요\"는 단계 0으로 돌아가고 이번 복습 끝에 한 번 더 나와요.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>기록 · 메모</summary><div class=\"c\">\n<ul>\n<li><b>기록</b>: 검색한 문장이 모두 저장돼요. 번역 결과와 메모 글자로도 찾을 수 있고, 최신순·오래된순·가나다순으로 정렬돼요. \"보기\"는 번역을 다시 요청하지 않아서 무료 한도를 쓰지 않아요.</li>\n<li><b>문장 메모</b>: 검색 결과 맨 위 메모 칸에 적으면 자동 저장되고, 기록에서도 보여요.</li>\n<li><b>메모장</b>: 메모 탭에서 자유롭게 적고, 찾고, 고치고, 복사하고, 지울 수 있어요.</li>\n<li>삭제 버튼은 실수를 막기 위해 <b>두 번</b> 눌러야 지워져요.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>언어 켜고 끄기 · 무료 한도</summary><div class=\"c\">\n<ul>\n<li>더보기 → \"화면에 띄울 언어\"에서 언어를 켜고 꺼요. <b>모두 끄기</b>를 누르면 만다린 중국어와 민난어만 남아요.</li>\n<li>만다린 중국어와 민난어는 항상 켜져 있어요. 민난어가 중국어 번역을 거쳐 만들어지기 때문이에요.</li>\n<li>번역은 MyMemory 무료 서비스라 하루 약 5,000자까지예요. 켠 언어 수만큼 번역 요청이 늘어나니, 안 쓰는 언어는 꺼 두세요. 이메일을 넣으면 약 50,000자로 늘어나요.</li>\n<li>화면 언어를 꺼도 단어 뜻과 학습장의 뜻은 화면 언어로 따로 번역해서 채워요.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>백업 · 자주 묻는 질문</summary><div class=\"c\">\n<p>모든 내용은 <b>이 브라우저 안에만</b> 저장돼요. 더보기 → 백업 → <b>내보내기</b>로 가끔 백업해 두세요. 다른 기기에서는 같은 파일을 연 뒤 <b>불러오기</b>를 하면 돼요. 이전 버전(버전 1) 백업도 불러올 수 있어요.</p>\n<ul>\n<li><b>\"(무료 사용량 초과)\"</b>: 하루 번역 한도를 다 썼어요. 언어를 줄이거나 이메일을 넣거나 다음 날 다시 해 보세요.</li>\n<li><b>\"(번역 실패)\"</b>: 인터넷 연결을 확인하고, 긴 문장은 나눠서 검색해 보세요.</li>\n<li><b>소리가 안 나요</b>: 더보기 → 기기 확인에서 ✗인 언어는 안드로이드 설정 → 텍스트 음성 변환에서 음성 데이터를 받아 주세요. 미얀마어 음성은 없는 기기가 많아요.</li>\n<li><b>민난어 AI 음성이 안 나와요</b>: 1분에 3번 제한이 있어요. 그동안은 원어민 녹음으로 자동으로 바뀌어요.</li>\n<li><b>병음·번체·월핑이 비어 있어요</b>: 외부 도구를 불러오지 못한 경우예요. 더보기 → 기기 확인에서 ✗로 보이면 인터넷 연결을 확인하고 새로고침해 주세요. 나머지 기능은 그대로 쓸 수 있어요.</li>\n<li><b>오류 문구가 떠요</b>: 입력칸 아래 \"오류가 났어요…\" 문구를 복사해서 아래 <b>토마스에게 문의</b>로 보내 주세요.</li>\n</ul>\n<p class=\"sub\">사용하는 외부 서비스: MyMemory 번역, Wiktionary, kuroshiro(일본어 읽기), 萌典(대만 교육부 대만어 사전), 意傳 대만어 음성합성, pinyin-pro, to-jyutping, OpenCC. 각 서비스는 자체 이용 조건을 따라요.</p>\n</div></details>\n\n<details class=\"help\"><summary>선택 · 복사 · 공유</summary><div class=\"c\">\n<ul>\n<li>화면의 모든 글자는 길게 눌러 <b>선택·복사</b>할 수 있어요. 글자를 선택하는 동안에는 카드가 접히거나 펼쳐지지 않아요.</li>\n<li>카드의 <b>복사 · 공유</b>, 결과 맨 위 <b>전체 복사 · 전체 공유</b>로 번역과 발음을 한꺼번에 보낼 수 있어요.</li>\n<li>단어 목록, 문법 설명, 발음 점수, 학습장(하나씩 또는 지금 보이는 목록 전체), 기록, 메모에도 공유 버튼이 있어요.</li>\n<li>공유를 누르면 카카오톡·메시지 등 휴대폰의 공유 화면이 열려요. 공유가 안 되는 브라우저에서는 자동으로 복사돼요.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>토마스에게 문의</summary><div class=\"c\">\n<p>사용 전 안내, 더보기, 이 도움말에 있는 <b>토마스에게 문의</b> 버튼을 누르고 의견이나 오류를 적어 보내면, 만든 사람에게 바로 전달돼요.</p>\n<ul>\n<li>답장을 받고 싶으면 이메일 칸에 적어 주세요. 비워 두면 익명으로 보내져요.</li>\n<li>보낸 뒤 1분이 지나야 다시 보낼 수 있어요.</li>\n</ul>\n<button class=\"b-red\" data-act=\"contact\" data-tx=\"contact\"></button>\n</div></details>";
-var HELP_EN = "<details class=\"help\"><summary>Getting started</summary><div class=\"c\">\n<ol>\n<li>On the first screen, pick your language under <b>언어 선택 · Language</b>. Buttons, guidance and the terms switch to that language. You can change it later in More → Screen language.</li>\n<li>Read the terms, tick the agreement box and press Start.</li>\n<li>Type a word or sentence in the box at the bottom, or press the red <b>microphone</b> and speak.</li>\n<li>Press <b>Search</b>: it is translated into every language you have turned on, with pronunciation.</li>\n<li>Press the round <b>listen</b> button on a card to hear it. Tap a card to open <b>Repeat · Words · Grammar · Save</b>.</li>\n<li>Saved words and sentences can be practised in <b>Review</b>: see the meaning, then say it in the foreign language.</li>\n</ol>\n<div class=\"tip\">Frequently used buttons sit at the bottom for one-hand use. The arrow at the bottom right takes you back to the top.</div>\n</div></details>\n\n<details class=\"help\"><summary>Voice input</summary><div class=\"c\">\n<ol>\n<li>Choose the language you will speak in the selector above the input box.</li>\n<li>Press the red microphone, speak, and pause. Text fills in as you talk.</li>\n<li>Check and correct the recognised text, then press <b>Search</b>.</li>\n</ol>\n<ul>\n<li>Allow microphone access when the browser asks. Recognition needs an internet connection.</li>\n<li>Browsers cannot recognise Taiwanese (Hokkien) speech. Speak Mandarin and it will also appear in Taiwanese.</li>\n</ul>\n<div class=\"tip\">If the microphone does not work, open the app in the latest Chrome or Samsung Internet. Previews inside messengers or file apps may block it.</div>\n</div></details>\n\n<details class=\"help\"><summary>Repeat and pronunciation score</summary><div class=\"c\">\n<p>Available from <b>Repeat</b> on an open card, the red microphone in the word list, and <b>Say it</b> in Review.</p>\n<ol>\n<li>Press the button and read the sentence aloud.</li>\n<li>The recogniser's result is compared with the sentence and given a score from <b>0 to 100</b>.</li>\n<li>Green text came through; text with a <b>red wavy underline</b> was heard differently. Practise those parts again.</li>\n</ol>\n<table>\n<tr><th>Score</th><th>Meaning</th></tr>\n<tr><td>90+</td><td>Easily understood</td></tr>\n<tr><td>75–89</td><td>Mostly understood, polish a few parts</td></tr>\n<tr><td>50–74</td><td>About half came through</td></tr>\n<tr><td>under 50</td><td>Listen and imitate first, then try again</td></tr>\n</table>\n<div class=\"tip\">The score measures how well a machine understood you, not intonation or naturalness.</div>\n</div></details>\n\n<details class=\"help\"><summary>Taiwanese (Hokkien) sound — 3 methods</summary><div class=\"c\">\n<table>\n<tr><th>Method</th><th>Description</th></tr>\n<tr><td><b>AI sentence</b></td><td>Taiwanese speech synthesis by 意傳 (ithuan.tw). Reads the whole sentence with natural tone changes. Free demo: up to <b>3 times per minute</b>.</td></tr>\n<tr><td><b>Native recordings</b></td><td>Real word recordings from the Taiwan Ministry of Education dictionary (via 萌典), played one after another. Each word is exact, but sentence tone changes are not applied.</td></tr>\n<tr><td><b>Tone melody</b></td><td>Plays the pitch contour of each syllable, so you can hear the tone pattern even offline.</td></tr>\n</table>\n<h3>Tone practice</h3>\n<p>Open the Taiwanese card and press <b>Tone practice</b> to see the contour each syllable takes in speech. \"2→1\" means tone 2 becomes tone 1 in this sentence. Tap a syllable to hear it.</p>\n<table>\n<tr><th>Tone</th><th>Mark</th><th>Feel</th></tr>\n<tr><td>1</td><td>a</td><td>high and level</td></tr>\n<tr><td>2</td><td>á</td><td>high falling</td></tr>\n<tr><td>3</td><td>à</td><td>low falling</td></tr>\n<tr><td>4</td><td>ah·ap·at·ak</td><td>mid, short and checked</td></tr>\n<tr><td>5</td><td>â</td><td>rising from low</td></tr>\n<tr><td>7</td><td>ā</td><td>mid level</td></tr>\n<tr><td>8</td><td>a̍h</td><td>high, short and checked</td></tr>\n</table>\n<div class=\"tip\"><b>Tone sandhi (simplified)</b>: only the last syllable of a phrase keeps its citation tone. Earlier syllables change 1→7, 7→3, 3→2, 2→1, 5→7, 4→8 (2 if ending in -h), 8→4 (3 if ending in -h).</div>\n<div class=\"tip\">Taiwanese sentences are an approximate conversion of Traditional Chinese into Taiwanese vocabulary.</div>\n</div></details>\n\n<details class=\"help\"><summary>Pronunciation notation</summary><div class=\"c\">\n<table>\n<tr><th>Language</th><th>Notation</th></tr>\n<tr><td>Mandarin</td><td>Simplified & Traditional, Pinyin, Zhuyin</td></tr>\n<tr><td>Cantonese</td><td>Jyutping (digits 1–6 are tones)</td></tr>\n<tr><td>Taiwanese</td><td>Tâi-lô, Pe̍h-ōe-jī (POJ), Taiwanese phonetic symbols</td></tr>\n<tr><td>Japanese</td><td>Hepburn romaji and hiragana reading</td></tr>\n<tr><td>Hindi</td><td>Romanisation (rule-based)</td></tr>\n<tr><td>Other languages</td><td>IPA from Wiktionary (Russian also gets romanisation)</td></tr>\n</table>\n<p class=\"sub\">IPA is looked up word by word. Missing words may stay blank; you can edit any field on an open card.</p>\n</div></details>\n\n<details class=\"help\"><summary>Words · Grammar · Notebook · Review</summary><div class=\"c\">\n<ul>\n<li><b>Words</b>: splits the sentence into words with pronunciation and meaning in your screen language. Each word can be heard, repeated and saved (☆).</li>\n<li><b>Grammar</b>: basic word order plus grammar points found in the sentence, with examples.</li>\n<li><b>Notebook</b>: saved words, sentences and grammar grouped by language. Favourites, search and editable meanings.</li>\n<li><b>Review</b>: less-known cards come first. \"I know it\" raises the level; \"Again\" resets it and shows the card once more at the end.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>History · Memo</summary><div class=\"c\">\n<ul>\n<li><b>History</b>: every search is kept. Search inside translations and memos; sort by newest, oldest or alphabetically. Opening an item does not use translation quota.</li>\n<li><b>Sentence memo</b>: write in the memo field at the top of a result; it saves automatically.</li>\n<li><b>Memo</b>: free notes you can search, edit, copy, share and delete.</li>\n<li>Delete buttons must be pressed <b>twice</b>.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>Select · Copy · Share</summary><div class=\"c\">\n<ul>\n<li>All text can be long-pressed to <b>select and copy</b>. Cards do not open or close while you are selecting text.</li>\n<li>Use <b>Copy · Share</b> on a card, or <b>Copy all · Share all</b> at the top of the result.</li>\n<li>Word lists, grammar, scores, notebook items (one or the whole visible list), history and memos all have share buttons.</li>\n<li>Share opens your phone's share sheet. Where sharing is not supported, the text is copied instead.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>Languages · Free quota · Backup</summary><div class=\"c\">\n<ul>\n<li>More → Languages to show: turn languages on or off. Mandarin and Taiwanese always stay on, because Taiwanese is derived from the Mandarin translation.</li>\n<li>Translation uses the free MyMemory service: about 5,000 characters a day, about 50,000 if you enter an email. Turn off languages you do not use.</li>\n<li>Everything is stored <b>only in this browser</b>. Use More → Backup → <b>Export</b> regularly, and <b>Import</b> on another device.</li>\n<li><b>No sound</b>: check More → Device check. For ✗ languages, install the voice data in Android Settings → Text-to-speech.</li>\n<li><b>Pinyin / Jyutping / Japanese reading is blank</b>: a library could not load. Check your connection and reload. The Japanese dictionary (about 4 MB) loads the first time you use Japanese.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>Contact Thomas</summary><div class=\"c\">\n<p>Press <b>Contact Thomas</b> (on the intro, in More, or here), write your message and send. It goes straight to the developer.</p>\n<ul>\n<li>Add your email if you want a reply. Leave it blank to send anonymously.</li>\n<li>You can send again after one minute.</li>\n</ul>\n<button class=\"b-red\" data-act=\"contact\" data-tx=\"contact\"></button>\n</div></details>\n";
+var HELP_KO = "<details class=\"help\"><summary>처음 쓰는 방법</summary><div class=\"c\">\n<ol>\n<li>처음 열면 나오는 <b>사용 전 안내</b>에서 이용 동의 문구를 읽고 동의한 뒤 시작해요. 맨 위 <b>언어 선택 · Language</b>에서 고른 언어로 버튼과 안내, 동의 문구가 모두 바뀌어요. 나중에 더보기 → 화면 언어에서 바꿀 수 있어요.</li>\n<li>아래 입력칸에 단어나 문장을 쓰거나, 빨간 <b>마이크</b>를 누르고 말해요.</li>\n<li><b>검색</b>을 누르면 켜 둔 모든 언어로 번역되고 발음이 표시돼요.</li>\n<li>언어 카드 오른쪽의 둥근 <b>듣기</b> 버튼으로 들어 보세요.</li>\n<li>카드를 누르면 펼쳐져서 <b>따라 말하기 · 단어 · 문법 · 저장</b> 버튼이 나와요.</li>\n<li>모은 단어·문장은 <b>복습</b> 탭에서 \"뜻 보고 → 외국어로 말하기\"로 연습해요.</li>\n</ol>\n<div class=\"tip\">한 손으로 쓰기 좋게 자주 쓰는 버튼은 모두 화면 아래쪽에 있어요. 오른쪽 아래 화살표를 누르면 맨 위로 올라가요.</div>\n</div></details>\n\n<details class=\"help\"><summary>음성 입력 (말로 검색)</summary><div class=\"c\">\n<ol>\n<li>입력칸 위 오른쪽 <b>\"말할 언어\"</b>에서 말할 언어를 골라요. (처음엔 한국어)</li>\n<li>빨간 마이크를 누르고 말한 뒤 잠시 멈추면 끝나요. 말하는 동안 글자가 실시간으로 채워져요.</li>\n<li>알아들은 내용을 확인하고, 틀린 곳이 있으면 고친 뒤 <b>검색</b>을 눌러요.</li>\n</ol>\n<ul>\n<li>처음 쓸 때 마이크 권한을 물어보면 <b>허용</b>을 눌러 주세요.</li>\n<li>음성 인식은 인터넷이 연결되어 있어야 해요.</li>\n<li>민난어는 브라우저가 음성 인식을 지원하지 않아요. 중국어로 말하면 민난어로도 바뀌어요.</li>\n<li>\"입력 언어\"를 고르면 \"말할 언어\"도 같이 바뀌어요.</li>\n</ul>\n<div class=\"tip\">마이크가 안 되면: 크롬이나 삼성 인터넷 최신 버전으로 파일을 열어 주세요. 카카오톡이나 파일 앱의 미리보기 화면에서는 마이크가 막힐 수 있어요. 막혔다면 주소창 왼쪽 아이콘 → 권한에서 마이크를 허용해 주세요.</div>\n</div></details>\n\n<details class=\"help\"><summary>따라 말하기와 발음 점수</summary><div class=\"c\">\n<p>펼친 카드의 <b>따라 말하기</b>, 단어 목록의 빨간 마이크, 복습 카드의 <b>말해 보기</b>에서 쓸 수 있어요.</p>\n<ol>\n<li>버튼을 누르고 화면의 문장을 소리 내어 말해요.</li>\n<li>음성 인식기가 알아들은 말과 원래 문장을 비교해 <b>0~100점</b>을 보여 줘요.</li>\n<li>초록 글자는 잘 전달된 부분, <b>빨간 물결 밑줄</b>은 다르게 알아들은 부분이에요. 빨간 부분만 다시 연습해 보세요.</li>\n</ol>\n<table>\n<tr><th>점수</th><th>뜻</th></tr>\n<tr><td>90 이상</td><td>원어민도 잘 알아들을 수준</td></tr>\n<tr><td>75~89</td><td>대부분 전달됨, 일부만 다듬기</td></tr>\n<tr><td>50~74</td><td>절반 정도 전달됨</td></tr>\n<tr><td>50 미만</td><td>듣기로 먼저 따라 한 뒤 다시</td></tr>\n</table>\n<div class=\"tip\">점수는 \"기계가 알아들은 정도\"예요. 억양이나 자연스러움까지 평가하지는 않아요. 복습 카드에서 받은 최고 점수는 학습장에 기록돼요.</div>\n</div></details>\n\n<details class=\"help\"><summary>민난어(대만어) 소리 — 3가지 방식</summary><div class=\"c\">\n<p>말하기 학습에 가장 정확한 소리부터 차례로 시도하고, 안 되면 다음 방식으로 넘어가요.</p>\n<table>\n<tr><th>방식</th><th>설명</th></tr>\n<tr><td><b>AI 문장</b></td><td>대만 회사 意傳의 대만어 음성합성. 문장 전체를 성조 변화까지 자연스럽게 읽어요. 무료 시범 서비스라 <b>1분에 3번</b>까지예요.</td></tr>\n<tr><td><b>원어민 녹음</b></td><td>대만 교육부 사전(萌典)의 실제 원어민 단어 녹음을 이어서 들려줘요. 단어 하나하나는 가장 정확하지만, 단어를 따로 읽어서 문장 속 성조 변화는 없어요.</td></tr>\n<tr><td><b>한글 음성+성조</b></td><td>한글 근사 발음을 한국어 음성으로 읽으면서, 음절마다 성조 높이를 적용해요. 각 음절 앞에 성조 멜로디가 먼저 나와요. 인터넷 서비스가 안 될 때도 쓸 수 있어요.</td></tr>\n</table>\n<ul>\n<li>카드의 둥근 <b>듣기</b>: AI 문장 → 안 되면 원어민 단어 녹음 → 녹음이 없는 단어는 한글 음성+성조</li>\n<li>단어 듣기: 원어민 녹음 → AI → 한글 음성+성조</li>\n</ul>\n<h3>성조 연습</h3>\n<p>민난어 카드를 펼치고 <b>성조 연습</b>을 누르면 음절마다 실제로 말할 때의 성조 곡선이 나와요. \"2→1\"처럼 표시된 건 본래 2성이 문장 속에서 1성으로 바뀐다는 뜻이에요. 음절을 누르면 그 음절만 들려요.</p>\n<table>\n<tr><th>성조</th><th>표기</th><th>느낌</th></tr>\n<tr><td>1</td><td>a</td><td>높고 평평하게</td></tr>\n<tr><td>2</td><td>á</td><td>높은 데서 뚝 떨어지게</td></tr>\n<tr><td>3</td><td>à</td><td>낮게 내려가게</td></tr>\n<tr><td>4</td><td>ah·ap·at·ak</td><td>중간 높이로 짧게 끊기게</td></tr>\n<tr><td>5</td><td>â</td><td>낮은 데서 올라가게</td></tr>\n<tr><td>7</td><td>ā</td><td>중간 높이로 평평하게</td></tr>\n<tr><td>8</td><td>a̍h</td><td>높고 짧게 끊기게</td></tr>\n</table>\n<div class=\"tip\"><b>변조 규칙(간단)</b>: 한 구절의 마지막 음절만 본래 성조로 읽고, 앞 음절은 1→7, 7→3, 3→2, 2→1, 5→7, 4→8(-h로 끝나면 2), 8→4(-h로 끝나면 3)로 바뀌어요.</div>\n<div class=\"tip\">민난어 문장은 번체 중국어를 대만어 어휘로 일부 바꾼 근사 변환이에요.</div>\n</div></details>\n\n<details class=\"help\"><summary>언어별 발음 표기</summary><div class=\"c\">\n<table>\n<tr><th>언어</th><th>표기</th></tr>\n<tr><td>중국어(간체)</td><td>중국 본토식 간체자 + 한어병음</td></tr>\n<tr><td>중국어(번체·대만식)</td><td>대만식 번체자 + 주음부호(ㄅㄆㄇ). 간체와 문법·발음은 같고 글자만 달라요.</td></tr>\n<tr><td>광둥어</td><td>월핑(숫자 1~6은 성조)</td></tr>\n<tr><td>민난어</td><td>대만어 로마자(Tâi-lô), 백화자(POJ), 방음부호, 한글 근사 발음</td></tr>\n<tr><td>일본어</td><td>로마자(헵번식)와 히라가나 읽기</td></tr>\n<tr><td>힌디어</td><td>로마자(규칙 변환)</td></tr>\n<tr><td>영어·프랑스어·독일어·스페인어·포르투갈어·이탈리아어·러시아어·베트남어·인도네시아어·말레이어·필리핀어·튀르키예어·태국어·미얀마어·아랍어</td><td>IPA 발음기호 (러시아어는 로마자도)</td></tr>\n</table>\n<p class=\"sub\">IPA는 위키낱말사전에서 단어별로 찾아와요. 없는 단어는 비어 있을 수 있고, 펼친 카드에서 직접 고쳐 쓸 수 있어요.</p>\n</div></details>\n\n<details class=\"help\"><summary>단어 · 문법 · 학습장 · 복습</summary><div class=\"c\">\n<ul>\n<li><b>단어</b>: 문장을 단어로 나눠 발음과 화면 언어의 뜻을 보여 줘요. 단어마다 듣기, 따라 말하기, ☆ 저장이 있어요.</li>\n<li><b>문법</b>: 언어의 기본 어순과, 문장 속에 쓰인 문법 포인트를 예문과 함께 보여 줘요.</li>\n<li><b>학습장</b>: 저장한 단어·문장·문법이 언어별로 모여요. ★ 즐겨찾기, 찾기, 뜻 고쳐 쓰기가 돼요.</li>\n<li><b>복습</b>: 단계가 낮은(덜 외운) 카드부터 나와요. \"알아요\"는 단계 +1, \"다시 볼래요\"는 단계 0으로 돌아가고 이번 복습 끝에 한 번 더 나와요.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>기록 · 메모</summary><div class=\"c\">\n<ul>\n<li><b>기록</b>: 검색한 문장이 모두 저장돼요. 번역 결과와 메모 글자로도 찾을 수 있고, 최신순·오래된순·가나다순으로 정렬돼요. \"보기\"는 번역을 다시 요청하지 않아서 무료 한도를 쓰지 않아요.</li>\n<li><b>문장 메모</b>: 검색 결과 맨 위 메모 칸에 적으면 자동 저장되고, 기록에서도 보여요.</li>\n<li><b>메모장</b>: 메모 탭에서 자유롭게 적고, 찾고, 고치고, 복사하고, 지울 수 있어요.</li>\n<li>삭제 버튼은 실수를 막기 위해 <b>두 번</b> 눌러야 지워져요.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>언어 켜고 끄기 · 무료 한도</summary><div class=\"c\">\n<ul>\n<li>더보기 → \"화면에 띄울 언어\"에서 언어를 켜고 꺼요. <b>모두 끄기</b>를 누르면 중국어(간체)와 민난어만 남아요.</li>\n<li>중국어(간체)와 민난어는 항상 켜져 있어요. 중국어(번체·대만식)는 간체 번역을 글자만 바꿔 만들어서 번역 한도를 쓰지 않아요.</li><li style=\"display:none\"> 민난어가 중국어 번역을 거쳐 만들어지기 때문이에요.</li>\n<li>번역은 MyMemory 무료 서비스라 하루 약 5,000자까지예요. 켠 언어 수만큼 번역 요청이 늘어나니, 안 쓰는 언어는 꺼 두세요. 이메일을 넣으면 약 50,000자로 늘어나요.</li>\n<li>화면 언어를 꺼도 단어 뜻과 학습장의 뜻은 화면 언어로 따로 번역해서 채워요.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>백업 · 자주 묻는 질문</summary><div class=\"c\">\n<p>모든 내용은 <b>이 브라우저 안에만</b> 저장돼요. 더보기 → 백업 → <b>내보내기</b>로 가끔 백업해 두세요. 다른 기기에서는 같은 파일을 연 뒤 <b>불러오기</b>를 하면 돼요. 이전 버전(버전 1) 백업도 불러올 수 있어요.</p>\n<ul>\n<li><b>\"(무료 사용량 초과)\"</b>: 하루 번역 한도를 다 썼어요. 언어를 줄이거나 이메일을 넣거나 다음 날 다시 해 보세요.</li>\n<li><b>\"(번역 실패)\"</b>: 인터넷 연결을 확인하고, 긴 문장은 나눠서 검색해 보세요.</li>\n<li><b>소리가 안 나요</b>: 더보기 → 기기 확인에서 ✗인 언어는 안드로이드 설정 → 텍스트 음성 변환에서 음성 데이터를 받아 주세요. 미얀마어 음성은 없는 기기가 많아요.</li>\n<li><b>민난어 AI 음성이 안 나와요</b>: 1분에 3번 제한이 있어요. 그동안은 원어민 녹음으로 자동으로 바뀌어요.</li>\n<li><b>병음·번체·월핑이 비어 있어요</b>: 외부 도구를 불러오지 못한 경우예요. 더보기 → 기기 확인에서 ✗로 보이면 인터넷 연결을 확인하고 새로고침해 주세요. 나머지 기능은 그대로 쓸 수 있어요.</li>\n<li><b>오류 문구가 떠요</b>: 입력칸 아래 \"오류가 났어요…\" 문구를 복사해서 아래 <b>토마스에게 문의</b>로 보내 주세요.</li>\n</ul>\n<p class=\"sub\">사용하는 외부 서비스: MyMemory 번역, Wiktionary, kuroshiro(일본어 읽기), 萌典(대만 교육부 대만어 사전), 意傳 대만어 음성합성, pinyin-pro, to-jyutping, OpenCC. 각 서비스는 자체 이용 조건을 따라요.</p>\n</div></details>\n\n<details class=\"help\"><summary>선택 · 복사 · 공유</summary><div class=\"c\">\n<ul>\n<li>화면의 모든 글자는 길게 눌러 <b>선택·복사</b>할 수 있어요. 글자를 선택하는 동안에는 카드가 접히거나 펼쳐지지 않아요.</li>\n<li>카드의 <b>복사 · 공유</b>, 결과 맨 위 <b>전체 복사 · 전체 공유</b>로 번역과 발음을 한꺼번에 보낼 수 있어요.</li>\n<li>단어 목록, 문법 설명, 발음 점수, 학습장(하나씩 또는 지금 보이는 목록 전체), 기록, 메모에도 공유 버튼이 있어요.</li>\n<li>공유를 누르면 카카오톡·메시지 등 휴대폰의 공유 화면이 열려요. 공유가 안 되는 브라우저에서는 자동으로 복사돼요.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>토마스에게 문의</summary><div class=\"c\">\n<p>사용 전 안내, 더보기, 이 도움말에 있는 <b>토마스에게 문의</b> 버튼을 누르고 의견이나 오류를 적어 보내면, 만든 사람에게 바로 전달돼요.</p>\n<ul>\n<li>답장을 받고 싶으면 이메일 칸에 적어 주세요. 비워 두면 익명으로 보내져요.</li>\n<li>보낸 뒤 1분이 지나야 다시 보낼 수 있어요.</li>\n</ul>\n<button class=\"b-red\" data-act=\"contact\" data-tx=\"contact\"></button>\n</div></details>";
+var HELP_EN = "<details class=\"help\"><summary>Getting started</summary><div class=\"c\">\n<ol>\n<li>On the first screen, pick your language under <b>언어 선택 · Language</b>. Buttons, guidance and the terms switch to that language. You can change it later in More → Screen language.</li>\n<li>Read the terms, tick the agreement box and press Start.</li>\n<li>Type a word or sentence in the box at the bottom, or press the red <b>microphone</b> and speak.</li>\n<li>Press <b>Search</b>: it is translated into every language you have turned on, with pronunciation.</li>\n<li>Press the round <b>listen</b> button on a card to hear it. Tap a card to open <b>Repeat · Words · Grammar · Save</b>.</li>\n<li>Saved words and sentences can be practised in <b>Review</b>: see the meaning, then say it in the foreign language.</li>\n</ol>\n<div class=\"tip\">Frequently used buttons sit at the bottom for one-hand use. The arrow at the bottom right takes you back to the top.</div>\n</div></details>\n\n<details class=\"help\"><summary>Voice input</summary><div class=\"c\">\n<ol>\n<li>Choose the language you will speak in the selector above the input box.</li>\n<li>Press the red microphone, speak, and pause. Text fills in as you talk.</li>\n<li>Check and correct the recognised text, then press <b>Search</b>.</li>\n</ol>\n<ul>\n<li>Allow microphone access when the browser asks. Recognition needs an internet connection.</li>\n<li>Browsers cannot recognise Taiwanese (Hokkien) speech. Speak Mandarin and it will also appear in Taiwanese.</li>\n</ul>\n<div class=\"tip\">If the microphone does not work, open the app in the latest Chrome or Samsung Internet. Previews inside messengers or file apps may block it.</div>\n</div></details>\n\n<details class=\"help\"><summary>Repeat and pronunciation score</summary><div class=\"c\">\n<p>Available from <b>Repeat</b> on an open card, the red microphone in the word list, and <b>Say it</b> in Review.</p>\n<ol>\n<li>Press the button and read the sentence aloud.</li>\n<li>The recogniser's result is compared with the sentence and given a score from <b>0 to 100</b>.</li>\n<li>Green text came through; text with a <b>red wavy underline</b> was heard differently. Practise those parts again.</li>\n</ol>\n<table>\n<tr><th>Score</th><th>Meaning</th></tr>\n<tr><td>90+</td><td>Easily understood</td></tr>\n<tr><td>75–89</td><td>Mostly understood, polish a few parts</td></tr>\n<tr><td>50–74</td><td>About half came through</td></tr>\n<tr><td>under 50</td><td>Listen and imitate first, then try again</td></tr>\n</table>\n<div class=\"tip\">The score measures how well a machine understood you, not intonation or naturalness.</div>\n</div></details>\n\n<details class=\"help\"><summary>Taiwanese (Hokkien) sound — 3 methods</summary><div class=\"c\">\n<table>\n<tr><th>Method</th><th>Description</th></tr>\n<tr><td><b>AI sentence</b></td><td>Taiwanese speech synthesis by 意傳 (ithuan.tw). Reads the whole sentence with natural tone changes. Free demo: up to <b>3 times per minute</b>.</td></tr>\n<tr><td><b>Native recordings</b></td><td>Real word recordings from the Taiwan Ministry of Education dictionary (via 萌典), played one after another. Each word is exact, but sentence tone changes are not applied.</td></tr>\n<tr><td><b>Tone melody</b></td><td>Plays the pitch contour of each syllable, so you can hear the tone pattern even offline.</td></tr>\n</table>\n<h3>Tone practice</h3>\n<p>Open the Taiwanese card and press <b>Tone practice</b> to see the contour each syllable takes in speech. \"2→1\" means tone 2 becomes tone 1 in this sentence. Tap a syllable to hear it.</p>\n<table>\n<tr><th>Tone</th><th>Mark</th><th>Feel</th></tr>\n<tr><td>1</td><td>a</td><td>high and level</td></tr>\n<tr><td>2</td><td>á</td><td>high falling</td></tr>\n<tr><td>3</td><td>à</td><td>low falling</td></tr>\n<tr><td>4</td><td>ah·ap·at·ak</td><td>mid, short and checked</td></tr>\n<tr><td>5</td><td>â</td><td>rising from low</td></tr>\n<tr><td>7</td><td>ā</td><td>mid level</td></tr>\n<tr><td>8</td><td>a̍h</td><td>high, short and checked</td></tr>\n</table>\n<div class=\"tip\"><b>Tone sandhi (simplified)</b>: only the last syllable of a phrase keeps its citation tone. Earlier syllables change 1→7, 7→3, 3→2, 2→1, 5→7, 4→8 (2 if ending in -h), 8→4 (3 if ending in -h).</div>\n<div class=\"tip\">Taiwanese sentences are an approximate conversion of Traditional Chinese into Taiwanese vocabulary.</div>\n</div></details>\n\n<details class=\"help\"><summary>Pronunciation notation</summary><div class=\"c\">\n<table>\n<tr><th>Language</th><th>Notation</th></tr>\n<tr><td>Chinese (Simplified)</td><td>Mainland simplified characters + Hanyu Pinyin</td></tr>\n<tr><td>Chinese (Traditional, Taiwan)</td><td>Taiwan traditional characters + Zhuyin (ㄅㄆㄇ). Same grammar and pronunciation; only the script differs.</td></tr>\n<tr><td>Cantonese</td><td>Jyutping (digits 1–6 are tones)</td></tr>\n<tr><td>Taiwanese</td><td>Tâi-lô, Pe̍h-ōe-jī (POJ), Taiwanese phonetic symbols</td></tr>\n<tr><td>Japanese</td><td>Hepburn romaji and hiragana reading</td></tr>\n<tr><td>Hindi</td><td>Romanisation (rule-based)</td></tr>\n<tr><td>Other languages</td><td>IPA from Wiktionary (Russian also gets romanisation)</td></tr>\n</table>\n<p class=\"sub\">IPA is looked up word by word. Missing words may stay blank; you can edit any field on an open card.</p>\n</div></details>\n\n<details class=\"help\"><summary>Words · Grammar · Notebook · Review</summary><div class=\"c\">\n<ul>\n<li><b>Words</b>: splits the sentence into words with pronunciation and meaning in your screen language. Each word can be heard, repeated and saved (☆).</li>\n<li><b>Grammar</b>: basic word order plus grammar points found in the sentence, with examples.</li>\n<li><b>Notebook</b>: saved words, sentences and grammar grouped by language. Favourites, search and editable meanings.</li>\n<li><b>Review</b>: less-known cards come first. \"I know it\" raises the level; \"Again\" resets it and shows the card once more at the end.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>History · Memo</summary><div class=\"c\">\n<ul>\n<li><b>History</b>: every search is kept. Search inside translations and memos; sort by newest, oldest or alphabetically. Opening an item does not use translation quota.</li>\n<li><b>Sentence memo</b>: write in the memo field at the top of a result; it saves automatically.</li>\n<li><b>Memo</b>: free notes you can search, edit, copy, share and delete.</li>\n<li>Delete buttons must be pressed <b>twice</b>.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>Select · Copy · Share</summary><div class=\"c\">\n<ul>\n<li>All text can be long-pressed to <b>select and copy</b>. Cards do not open or close while you are selecting text.</li>\n<li>Use <b>Copy · Share</b> on a card, or <b>Copy all · Share all</b> at the top of the result.</li>\n<li>Word lists, grammar, scores, notebook items (one or the whole visible list), history and memos all have share buttons.</li>\n<li>Share opens your phone's share sheet. Where sharing is not supported, the text is copied instead.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>Languages · Free quota · Backup</summary><div class=\"c\">\n<ul>\n<li>More → Languages to show: turn languages on or off. Chinese (Simplified) and Taiwanese always stay on, because Taiwanese is derived from the Chinese translation. Chinese (Traditional, Taiwan) is converted from the simplified text, so it uses no extra translation quota.</li>\n<li>Translation uses the free MyMemory service: about 5,000 characters a day, about 50,000 if you enter an email. Turn off languages you do not use.</li>\n<li>Everything is stored <b>only in this browser</b>. Use More → Backup → <b>Export</b> regularly, and <b>Import</b> on another device.</li>\n<li><b>No sound</b>: check More → Device check. For ✗ languages, install the voice data in Android Settings → Text-to-speech.</li>\n<li><b>Pinyin / Jyutping / Japanese reading is blank</b>: a library could not load. Check your connection and reload. The Japanese dictionary (about 4 MB) loads the first time you use Japanese.</li>\n</ul>\n</div></details>\n\n<details class=\"help\"><summary>Contact Thomas</summary><div class=\"c\">\n<p>Press <b>Contact Thomas</b> (on the intro, in More, or here), write your message and send. It goes straight to the developer.</p>\n<ul>\n<li>Add your email if you want a reply. Leave it blank to send anonymously.</li>\n<li>You can send again after one minute.</li>\n</ul>\n<button class=\"b-red\" data-act=\"contact\" data-tx=\"contact\"></button>\n</div></details>\n";
 var LIC_KO = '<ul class="lic">' +
   '<li><b>앱 코드·디자인</b>: © 2026 토마스. All rights reserved.</li>' +
   '<li><b>번역</b>: MyMemory (Translated srl) — 무료 API, 이용약관을 따름</li>' +
