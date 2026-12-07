@@ -48,8 +48,10 @@ async def asr(request: Request, audio: UploadFile = File(...)):
         t0 = time.time()
         with lock:
             segs, info = model.transcribe(f.name, language="zh", task="transcribe", beam_size=1,
-                                          vad_filter=True, condition_on_previous_text=False)
+                                          vad_filter=True, condition_on_previous_text=False,
+                                          without_timestamps=True)
             if info.duration > 20:
                 raise HTTPException(400, "too long")
+            segs = list(segs)
             text = "".join(s.text for s in segs).strip()
     return {"text": text, "sec": round(time.time() - t0, 2), "dur": round(info.duration, 2)}

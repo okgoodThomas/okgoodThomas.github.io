@@ -6,6 +6,10 @@ LOG=/var/log/taigi-install.log
 exec > >(tee -a "$LOG") 2>&1
 echo "=== 시작 $(date) ==="
 export DEBIAN_FRONTEND=noninteractive
+export HOME=${HOME:-/root}
+APT="apt-get -y -o DPkg::Lock::Timeout=900"
+echo iptables-persistent iptables-persistent/autosave_v4 boolean true | debconf-set-selections
+echo iptables-persistent iptables-persistent/autosave_v6 boolean true | debconf-set-selections
 BASE=/opt/taigi
 SRC=https://okgoodthomas.github.io/server
 mkdir -p $BASE /var/www/taigi
@@ -15,8 +19,8 @@ echo "설치 중… (15~40분)" > /var/www/taigi/status.txt
 if [ ! -f /swapfile ]; then fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab; fi
 
 # 1) 기본 패키지
-apt-get update -y
-apt-get install -y python3-venv python3-pip ffmpeg curl debian-keyring debian-archive-keyring apt-transport-https gnupg iptables-persistent
+$APT update
+$APT install python3-venv python3-pip ffmpeg curl debian-keyring debian-archive-keyring apt-transport-https gnupg iptables-persistent
 
 # 2) 방화벽: 80, 443 열기 (Oracle 우분투 기본 규칙은 막혀 있음)
 iptables -C INPUT -p tcp --dport 80 -j ACCEPT 2>/dev/null || iptables -I INPUT 5 -p tcp -m state --state NEW --dport 80 -j ACCEPT
@@ -27,7 +31,7 @@ netfilter-persistent save || true
 if ! command -v caddy >/dev/null; then
   curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
   curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
-  apt-get update -y && apt-get install -y caddy
+  $APT update && $APT install caddy
 fi
 IP=$(curl -s https://api.ipify.org || curl -s https://ifconfig.me)
 DOMAIN="${IP//./-}.sslip.io"
@@ -55,8 +59,9 @@ curl -fsSL $SRC/app.py -o $BASE/app.py
 echo "모델 준비 중… (가장 오래 걸려요)" > /var/www/taigi/status.txt
 if [ ! -f $BASE/model/model.bin ]; then
   pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install transformers ctranslate2 && \
-  ct2-transformers-converter --model MediaTek-Research/Breeze-ASR-26 --output_dir $BASE/model --quantization int8 \
-    --copy_files tokenizer.json preprocessor_config.json --force || true
+  ( ct2-transformers-converter --model MediaTek-Research/Breeze-ASR-26 --output_dir $BASE/model --quantization int8 \
+      --copy_files tokenizer.json preprocessor_config.json --force \
+    || ct2-transformers-converter --model MediaTek-Research/Breeze-ASR-26 --output_dir $BASE/model --quantization int8 --force ) || true
 fi
 if [ ! -f $BASE/model/model.bin ]; then
   python - <<'PYX'
@@ -83,8 +88,12 @@ WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
 systemctl enable --now taigi-asr
-sleep 20
-if curl -s 127.0.0.1:8000/ | grep -q ok; then
+OK=0
+for i in $(seq 1 60); do
+  if curl -s 127.0.0.1:8000/ | grep -q ok; then OK=1; break; fi
+  sleep 10
+done
+if [ $OK = 1 ]; then
   echo "완료! 주소: https://$DOMAIN" > /var/www/taigi/status.txt
 else
   echo "서비스 시작 실패 — /var/log/taigi-install.log 확인" > /var/www/taigi/status.txt
