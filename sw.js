@@ -1,5 +1,5 @@
 /* 토마스 다국어말하기연습기 — 오프라인 캐시 */
-var CACHE = 'thomas-ml-v3-4';
+var CACHE = 'thomas-ml-v3-5';
 var CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './privacy.html'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));

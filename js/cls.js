@@ -173,7 +173,7 @@ function applyCls(id, list) {
     var info = clsLookup(id, list[i - 1] && list[i - 1].w, it.w, list[i + 1] && list[i + 1].w);
     if (!info) return;
     var om = String(it.mean || '').indexOf(T('w_omit')) >= 0;
-    it.mean = clsText(info, om ? '' : it.mean, list.slice(i + 1, i + 4).map(function (x) { return x.w; })) + (om ? ' ' + T('w_omit') : '');
+    it.mean = clsText(info, om ? '' : it.mean, list.slice(i + 1, i + 7).map(function (x) { return x.w; })) + (om ? ' ' + T('w_omit') : '');
   });
 }
 
