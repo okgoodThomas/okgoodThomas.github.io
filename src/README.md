@@ -22,10 +22,15 @@
 | `cls` | 단어 버튼 | `mod/cls.js` (양사·조수사·분류사 사전) |
 | `help-ko`, `help-en` | 더보기 탭 | `help_ko.html`, `help_en.html` |
 | `lang-xx` | 화면 언어를 한국어·영어 외로 바꿀 때 | `i18n_more.js` |
+| `seg` | 태국어·미얀마어·베트남어 단어 나누기 | `mod/seg.js` (위키낱말사전 + 최소 분할) |
+| `drill` | 카드의 **말하기 훈련**, 복습 탭의 듣기만 하기 · 자주 틀리는 소리 | `mod/drill.js` (쉐도잉 · 끝에서부터 쌓기 · 녹음 비교/음높이 · 말투) |
+| `role` | 복습 탭의 **상황 대화** | `mod/role.js` (한국어 대본 9개, 처음 한 번 번역해 기기에 저장) |
 | 새 연습 기능 | 해당 버튼 | `mod/새모듈.js` |
 
 모듈 파일 형식: `(window.TM_DEFS = window.TM_DEFS || {})['이름'] = function (TM) { ... };`
-모듈 안에서는 `TM.T`, `TM.esc`, `TM.say`, `TM.listen`, `TM.cur()` 등 `start.js`에서 내보낸 것만 써요.
+모듈 안에서는 `TM.T`, `TM.esc`, `TM.say`, `TM.listen`, `TM.cur()` 등 `start.js`에서 내보낸 것만 써요. (연습용: `TM.speakP` 끝날 때까지 기다리는 읽기, `TM.runFollow` 따라 말하기+점수, `TM.record` 녹음, `TM.segAsync` 단어 나누기, `TM.dl.post` DeepL)
+
+연습 기록은 `S.prac`(자주 틀리는 소리 `miss`, 말하기 속도 `flu`)에, 복습 간격은 학습장 항목의 `due`·`last`에 저장돼요.
 
 ## 빌드
 `VER=v3.x bash t/build3.sh` → `v2/thomas_multilang_v2.html`(한 파일판, 모듈 포함)과 `web/`(설치판, 모듈 분리)
