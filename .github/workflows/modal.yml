@@ -1,0 +1,28 @@
+name: Modal 음성 인식 서버 배포
+on:
+  push:
+    branches: [main, master]
+    paths: ["server/modal_app.py", ".github/workflows/modal.yml"]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 열쇠 확인
+        id: key
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
+            echo "Modal 열쇠(MODAL_TOKEN_ID, MODAL_TOKEN_SECRET)가 아직 없어서 건너뜁니다."; echo "ok=no" >> "$GITHUB_OUTPUT"
+          else echo "ok=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: 배포
+        if: steps.key.outputs.ok == 'yes'
+        run: |
+          pip install -q modal
+          modal deploy server/modal_app.py
