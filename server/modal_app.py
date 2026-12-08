@@ -1,7 +1,7 @@
 # 토마스 다국어말하기연습기 — 민난어(대만어) 음성 인식 서버 (Modal, GPU)
 # 모델: MediaTek-Research/Breeze-ASR-26 (Apache-2.0), transformers + T4 GPU(float16)
 # 배포: GitHub Actions(.github/workflows/modal.yml)가 `modal deploy server/modal_app.py` 실행
-# 주소: https://<Modal 작업공간 이름>--taigi.modal.run   (POST /asr, 필드 audio)
+# 주소: https://<Modal 작업공간 이름>--taigi.us-east.modal.run (지역 이름이 붙을 수 있음)   (POST /asr, 필드 audio)
 import modal
 
 MODEL = "MediaTek-Research/Breeze-ASR-26"

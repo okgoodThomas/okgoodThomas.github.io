@@ -25,7 +25,8 @@ th, td { border-bottom: 1px solid #e3d9c6; padding: 8px 4px; text-align: left; v
 <p>검색 기록, 학습장, 메모, 설정, 이용 동의 날짜는 이용자의 기기(브라우저 저장 공간)에만 저장됩니다. 앱을 삭제하거나 브라우저 데이터를 지우면 함께 삭제됩니다. 백업 파일은 이용자가 직접 내보내기를 할 때만 만들어집니다.</p>
 
 <h2>3. 마이크 사용</h2>
-<p>마이크는 이용자가 마이크 버튼(음성 입력, 따라 말하기)을 누를 때만 사용합니다. 음성은 기기의 브라우저(Chrome 등)에 내장된 음성 인식 기능으로 글자로 바뀌며, 이 과정은 브라우저 제공자(예: Google)의 정책에 따라 처리됩니다. 제작자는 음성을 녹음하거나 저장하지 않습니다.</p>
+<p>마이크는 이용자가 마이크 버튼(음성 입력, 따라 말하기)을 누를 때만 사용합니다. 음성은 기기의 브라우저(Chrome 등)에 내장된 음성 인식 기능으로 글자로 바뀌며, 이 과정은 브라우저 제공자(예: Google)의 정책에 따라 처리됩니다. 제작자는 음성을 저장하지 않습니다.</p>
+<p>단, <b>민난어(대만어) 따라 말하기</b>는 브라우저가 민난어를 알아듣지 못하므로, 그 버튼을 누를 때만 최대 10초 녹음한 소리를 제작자가 운영하는 인식 서버(Modal, 미국 소재)로 보내 글자로 바꿉니다. 서버는 소리를 글자로 바꾼 뒤 바로 버리며 저장하지 않습니다.</p>
 
 <h2>4. 외부 서비스로 보내지는 정보</h2>
 <p>번역과 발음 표시를 위해, 이용자가 입력한 글자와 번역된 글자가 아래 서비스로 보내집니다. 각 서비스는 자체 개인정보 정책을 따릅니다. 이름·연락처 같은 개인정보는 입력하지 않기를 권장합니다.</p>
@@ -37,6 +38,7 @@ th, td { border-bottom: 1px solid #e3d9c6; padding: 8px 4px; text-align: left; v
 <tr><td>Free Dictionary API</td><td>영어 발음기호</td></tr>
 <tr><td>萌典 (moedict.tw)</td><td>민난어 발음과 원어민 녹음</td></tr>
 <tr><td>意傳科技 (ithuan.tw)</td><td>민난어 AI 음성합성</td></tr>
+<tr><td>Modal (제작자의 민난어 인식 서버)</td><td>민난어 따라 말하기 녹음을 글자로 바꾸기 (저장하지 않음)</td></tr>
 <tr><td>jsDelivr · unpkg · Google Fonts</td><td>병음·번체 변환·월핑·일본어 읽기(kuroshiro) 도구와 사전, 글꼴 내려받기 (글자는 보내지 않음)</td></tr>
 </table>
 
@@ -57,9 +59,10 @@ th, td { border-bottom: 1px solid #e3d9c6; padding: 8px 4px; text-align: left; v
 <h2>Information stored on your device</h2>
 <p>Search history, saved study items, memos, settings and the date you agreed to the terms are stored only in your device's browser storage and are deleted when you remove the app or clear browser data.</p>
 <h2>Microphone</h2>
-<p>The microphone is used only when you tap a microphone button. Speech is converted to text by your browser's built-in speech recognition (e.g. Google in Chrome) under that provider's policy. The developer does not record or store audio.</p>
+<p>The microphone is used only when you tap a microphone button. Speech is converted to text by your browser's built-in speech recognition (e.g. Google in Chrome) under that provider's policy. The developer does not store audio.</p>
+<p>Exception: browsers cannot recognise Taiwanese, so only when you tap <b>Repeat</b> on the Taiwanese card, up to 10 seconds of recorded audio is sent to the developer's recognition server (Modal, USA) to be turned into text. The server discards the audio right after recognition and stores nothing.</p>
 <h2>Third-party services</h2>
-<p>Libraries and dictionaries (pinyin, Jyutping, kuroshiro Japanese reading) and fonts are downloaded from jsDelivr, unpkg and Google Fonts; your text is not sent to them. To translate and show pronunciation, text you enter and its translations are sent to DeepL (via the relay), MyMemory, Wiktionary, Free Dictionary API, moedict.tw and ithuan.tw. If you enter an email address in settings, it is sent to MyMemory to raise the free limit. Please avoid entering personal information.</p>
+<p>Libraries and dictionaries (pinyin, Jyutping, kuroshiro Japanese reading) and fonts are downloaded from jsDelivr, unpkg and Google Fonts; your text is not sent to them. To translate and show pronunciation, text you enter and its translations are sent to DeepL (via the relay), MyMemory, Wiktionary, Free Dictionary API, moedict.tw and ithuan.tw, and Taiwanese practice recordings to the developer's recognition server on Modal. If you enter an email address in settings, it is sent to MyMemory to raise the free limit. Please avoid entering personal information.</p>
 <h2>Ads and tracking</h2>
 <p>The app contains no ads, analytics or tracking.</p>
 <h2>Contact</h2>
