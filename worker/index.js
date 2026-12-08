@@ -62,6 +62,7 @@ export default {
         if (b.source) body.source_lang = String(b.source).toUpperCase();
         if (b.context) body.context = String(b.context).slice(0, 1000);
         if (b.xml) body.tag_handling = 'xml';
+        if (/^(prefer_more|prefer_less)$/.test(b.formality || '')) body.formality = b.formality;
         const r = await dl('/v2/translate', {
           method: 'POST',
           headers: { ...auth, 'Content-Type': 'application/json' },

@@ -39,6 +39,12 @@ var esc = TM.esc, T = TM.T, S = TM.S, ICON = TM.ICON;
     c_end: ['다 들었어요!', 'All done!', '終わりました！', '全部听完了！', '全部聽完了！'],
     wk_none: ['아직 기록이 없어요. 따라 말하기를 하면 쌓여요.', 'Nothing yet. It builds up as you practise speaking.', 'まだ記録がありません。', '还没有记录。', '還沒有記錄。'],
     wk_desc: ['따라 말하기에서 자주 빠지거나 틀린 부분이에요. 눌러서 들어 보세요.', 'Parts you often miss when speaking. Tap to hear them.', 'よく抜けたり間違えたりする部分です。タップで再生。', '跟读时常漏或说错的部分。点一下可听。', '跟讀時常漏或說錯的部分。點一下可聽。'],
+    d_reg: ['말투', 'Register', '話し方', '语气', '語氣'],
+    d_reg_desc: ['같은 말을 정중한 말투와 편한 말투로 비교해요. 상대에 맞게 골라 말해 보세요.', 'Compare a polite and a casual version of the same sentence. Pick the one that fits who you talk to.', '同じ内容を丁寧な話し方とくだけた話し方で比べます。', '比较同一句话的礼貌说法和随意说法。', '比較同一句話的禮貌說法和隨意說法。'],
+    d_formal: ['정중하게 (처음 본 사람·윗사람)', 'Polite (strangers, elders)', '丁寧（初対面・目上）', '礼貌（陌生人、长辈）', '禮貌（陌生人、長輩）'],
+    d_casual: ['편하게 (친구·가족)', 'Casual (friends, family)', 'くだけた（友達・家族）', '随意（朋友、家人）', '隨意（朋友、家人）'],
+    d_same: ['이 문장은 두 말투가 같아요.', 'Both registers are the same for this sentence.', 'この文はどちらも同じです。', '这句话两种语气相同。', '這句話兩種語氣相同。'],
+    d_nodl: ['이 기능은 DeepL 번역이 연결되어 있을 때만 쓸 수 있어요.', 'This needs the DeepL connection.', 'この機能はDeepL接続が必要です。', '此功能需要连接DeepL。', '此功能需要連接DeepL。'],
     wk_flu: ['최근 말하기 속도 평균: 원어민의 {n}%', 'Recent speaking pace: {n}% of native', '最近の話す速さ平均：{n}%', '最近平均语速：{n}%', '最近平均語速：{n}%']
   };
   var langs = ['ko', 'en', 'ja', 'zhs', 'zht'];
@@ -57,6 +63,7 @@ var esc = TM.esc, T = TM.T, S = TM.S, ICON = TM.ICON;
   document.head.appendChild(st);
 })();
 
+var FORMAL = { de: 1, fr: 1, it: 1, es: 1, pt: 1, ru: 1, ja: 1 };
 var D = null; /* 지금 열린 훈련: { id, mode, stage, chunks, k, blob, url } */
 var RATES = [0.7, 0.85, 1.0];
 
@@ -103,7 +110,7 @@ function buildText() { return D.chunks.slice(D.chunks.length - D.k).join('').tri
 function draw() {
   var p = panel(D.id), L = TM.byId(D.id), rtl = L.rtl ? ' dir="rtl"' : '';
   var h = '<b>' + esc(T('b_drill')) + '</b><div class="dtabs">' +
-    ['shadow', 'build', 'cmp'].map(function (m) { return '<button class="b-ghost small' + (D.mode === m ? ' on' : '') + '" data-act="dmode" data-m="' + m + '">' + esc(T('d_' + m)) + '</button>'; }).join('') + '</div>';
+    ['shadow', 'build', 'cmp'].concat(FORMAL[D.id] ? ['reg'] : []).map(function (m) { return '<button class="b-ghost small' + (D.mode === m ? ' on' : '') + '" data-act="dmode" data-m="' + m + '">' + esc(T('d_' + m)) + '</button>'; }).join('') + '</div>';
   if (D.mode === 'shadow') {
     h += '<div class="sub">' + esc(T('d_sh_desc')) + '</div><div class="dpills">' + RATES.map(function (r, i) { return '<span class="' + (i === D.stage ? 'on' : i < D.stage ? 'ok' : '') + '">' + r + '×</span>'; }).join('') + '</div>';
     h += '<div class="tgt serif"' + rtl + '>' + esc(curText(D.id)) + '</div>';
@@ -116,6 +123,19 @@ function draw() {
       h += '<div class="sub">' + esc(T('d_step')) + ' ' + D.k + ' / ' + N + '</div><div class="dchunks serif"' + rtl + '>' +
         D.chunks.map(function (c, i) { return '<span class="' + (i >= N - D.k ? 'now' : 'off') + '">' + esc(c) + '</span>'; }).join('') + '</div>';
       h += '<button class="b-red" data-act="dgo" style="width:100%">' + esc(T('d_go')) + '</button>';
+    }
+  } else if (D.mode === 'reg') {
+    h += '<div class="sub">' + esc(T('d_reg_desc')) + '</div>';
+    var fv = D.fv;
+    if (fv === undefined) h += '<div class="sub">…</div>';
+    else if (!fv) h += '<div class="sub">' + esc(T('d_nodl')) + '</div>';
+    else {
+      [['more', 'd_formal'], ['less', 'd_casual']].forEach(function (x) {
+        h += '<div class="item"><div class="sub">' + esc(T(x[1])) + '</div><div class="tgt serif"' + rtl + '>' + esc(fv[x[0]]) + '</div>' +
+          '<div class="row"><button class="b-ink small" data-act="dreg" data-f="' + x[0] + '" data-w="say">' + ICON.spk + ' ' + esc(T('b_listen')) + '</button>' +
+          '<button class="b-red small" data-act="dreg" data-f="' + x[0] + '" data-w="follow">' + ICON.mic + ' ' + esc(T('b_follow')) + '</button></div></div>';
+      });
+      if (fv.more === fv.less) h += '<div class="sub">' + esc(T('d_same')) + '</div>';
     }
   } else {
     h += '<div class="sub">' + esc(T('d_cmp_desc')) + '</div><div class="tgt serif"' + rtl + '>' + esc(curText(D.id)) + '</div>';
@@ -152,6 +172,22 @@ function prepBuild() {
     if (D !== me) return;
     D.chunks = makeChunks(toks); D.k = 1;
     if (D.mode === 'build') draw();
+  });
+}
+
+/* 말투: DeepL formality 로 정중한 말 · 편한 말 두 가지를 받아 둔다 */
+function prepReg() {
+  var c = TM.cur(), r = c.res[D.id], me = D;
+  if (r.fv) { D.fv = r.fv; return draw(); }
+  D.fv = undefined; draw();
+  var a = TM.dl.map[TM.byId(c.src).mm], b = TM.dl.map[TM.byId(D.id).mm];
+  if (!a || !b || !TM.dl.can(TM.byId(c.src).mm, TM.byId(D.id).mm)) { D.fv = null; return draw(); }
+  function one(f) { return TM.dl.post({ text: c.q, target: b[0], source: a[1], formality: f }).then(function (j) { return j && j.text; }); }
+  Promise.all([one('prefer_more'), one('prefer_less')]).then(function (v) {
+    if (D !== me) return;
+    D.fv = v[0] && v[1] ? { more: v[0], less: v[1] } : null;
+    if (D.fv) { r.fv = D.fv; TM.save(); }
+    if (D.mode === 'reg') draw();
   });
 }
 
@@ -343,7 +379,13 @@ function weak() {
 
 /* --- 버튼 연결 --- */
 TM.acts = TM.acts || {};
-TM.acts.dmode = function (b) { TM.stopAll(); D.mode = b.dataset.m; if (D.mode === 'build') prepBuild(); else draw(); };
+TM.acts.dmode = function (b) { TM.stopAll(); D.mode = b.dataset.m; if (D.mode === 'build') prepBuild(); else if (D.mode === 'reg') prepReg(); else draw(); };
+TM.acts.dreg = function (b) {
+  if (!D || !D.fv) return;
+  var t = D.fv[b.dataset.f], box = document.getElementById('dbox');
+  if (b.dataset.w === 'say') return TM.speakP(t, TM.byId(D.id));
+  TM.runFollow(D.id, t, box, 'data-act="dreg" data-f="' + b.dataset.f + '" data-w="follow"', '');
+};
 TM.acts.dgo = function () { if (D) go(); };
 TM.acts.drec = function () { if (D) rec(); };
 TM.acts.dplay = function (b) { if (D && D.url) play(b.dataset.w); };
