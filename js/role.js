@@ -59,7 +59,7 @@ function list() {
 /* 대본 번역: DeepL이 되면 한 번에(앞뒤 대사를 참고로), 아니면 한 줄씩 */
 function translate(si, lang) {
   var key = cacheKey(lang, si);
-  try { var c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && c.t && c.m) return Promise.resolve(c); } catch (e) {}
+  try { var c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && c.t && c.m && c.p) return Promise.resolve(c); } catch (e) {}
   var L = TM.byId(lang), ko = SC[si][2].map(function (x) { return x.slice(1); }), ctx = SC[si][0] + ': ' + ko.join(' ');
   var UL = TM.byId(TM.ui()) || TM.byId('ko');
   function batch(to) {
@@ -73,9 +73,12 @@ function translate(si, lang) {
   function each(to) { return Promise.all(ko.map(function (s) { return TM.mm(s, 'ko', to); })); }
   return Promise.all([batch(L.mm), UL.id === 'ko' ? Promise.resolve(ko) : batch(UL.mm)]).then(function (v) {
     if (!v[0] || v[0].some(function (x) { return !x; })) throw 'fail';
-    var o = { t: v[0], m: v[1] };
-    try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) {}
-    return o;
+    /* 대사마다 발음 표기 (중국어 병음, 대만 주음, 일본어 로마자, 그 밖의 언어 IPA 또는 로마자) */
+    return Promise.all(v[0].map(function (t) { return TM.pronOf(lang, t).catch(function () { return ''; }); })).then(function (p) {
+      var o = { t: v[0], m: v[1], p: p };
+      if (p.some(Boolean)) try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) {}
+      return o;
+    });
   });
 }
 
@@ -86,7 +89,7 @@ function start(si) {
   var me = R;
   translate(si, lang).then(function (o) {
     if (R !== me) return;
-    R.lines = SC[si][2].map(function (x, k) { var who = x[0] === 'B' ? 'me' : 'them'; if (R.swap) who = who === 'me' ? 'them' : 'me'; return { who: who, t: o.t[k], mean: o.m[k] }; });
+    R.lines = SC[si][2].map(function (x, k) { var who = x[0] === 'B' ? 'me' : 'them'; if (R.swap) who = who === 'me' ? 'them' : 'me'; return { who: who, t: o.t[k], mean: o.m[k], p: (o.p && o.p[k]) || '' }; });
     draw(); turn();
   }).catch(function () { if (R === me) box().innerHTML = '<div class="sub" style="padding:12px 0">' + esc(T('rp_fail')) + '</div><button data-act="role">' + esc(T('rp_list')) + '</button>'; });
 }
@@ -97,7 +100,7 @@ function bubble(x, k, active) {
   var h = '<div class="item" style="' + (mine ? 'margin-left:18%;border-left:3px solid #c0392b' : 'margin-right:18%;border-left:3px solid #2c3e50') + ';padding-left:8px' + (active ? '' : ';opacity:.75') + '">' +
     '<div class="sub">' + esc(T(mine ? 'rp_you' : 'rp_them')) + (k < R.i && mine && R.scores[k] != null ? ' · ' + R.scores[k] + esc(T('s_pts')) : '') + '</div>';
   if (mine) h += '<div style="font-size:15px">' + esc(x.mean) + '</div>';
-  if (showT) h += '<div class="tgt serif"' + rtl + '>' + esc(x.t) + '</div>';
+  if (showT) h += '<div class="tgt serif"' + rtl + '>' + esc(x.t) + '</div>' + (x.p ? '<div class="pr">' + esc(x.p) + '</div>' : '');
   if (!mine) h += '<div class="sub">' + esc(x.mean) + '</div>';
   if (active && mine) h += '<div class="row" style="margin-top:6px"><button class="b-red small grow" data-act="rpsay">' + esc(T('rp_say')) + '</button>' +
     (R.shown[k] ? '' : '<button class="b-ghost small" data-act="rphint">' + esc(T('rp_hint')) + '</button>') +
