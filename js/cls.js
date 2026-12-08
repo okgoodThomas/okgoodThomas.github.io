@@ -141,10 +141,24 @@ function clsLookup(id, prev, w, next) {
   if ((hit === '點' || hit === '点') && num.n === 1 && fam === 'zh') return null; /* 一點 = 조금 */
   return { fam: fam, cl: hit, d: D[hit], num: num };
 }
-function clsText(info) {
+var CLS_PEOPLE = /^(人|朋友|學生|学生|老師|老师|孩子|小孩|醫生|医生|同學|同学|哥哥|姐姐|弟弟|妹妹|女人|男人|客人|警察|人家|囡仔|朋友們|同事|老闆|老板|先生|小姐|女孩|男孩)$/;
+var CLS_THING = /^(路|河|街|線|线|褲子|裤子|毛巾|新聞|新闻|消息|裙子|領帶|领带|蛇)$/;
+var CLS_ANIMAL = /^(狗|貓|猫|魚|鱼|鳥|鸟|雞|鸡|牛|豬|猪|馬|马|羊|兔子|老鼠|熊|狗仔|貓仔)$/;
+function clsText(info, prevMean, nextW) {
   var d = info.d, num = info.num, lab = CLS_LABEL[info.fam];
   if (isKo()) {
     var units = d[0].split('|'), sino = !!d[1], head;
+    if (units.length > 1) {
+      /* 문맥으로 단위 고르기: 문장 속 뜻에 들어 있는 단위, 또는 뒤에 오는 명사(사람·동물) */
+      var pick = units.filter(function (u) { return prevMean && prevMean.indexOf(u) >= 0; });
+      if (!pick.length && nextW && info.fam === 'zh') {
+        var nx = [].concat(nextW);
+        if (nx.some(function (w) { return CLS_PEOPLE.test(w); }) && units.indexOf('명') >= 0) pick = ['명'];
+        else if (nx.some(function (w) { return CLS_ANIMAL.test(w); }) && units.indexOf('마리') >= 0) pick = ['마리'];
+        else if (nx.some(function (w) { return CLS_THING.test(w); }) && units.indexOf('개') >= 0) pick = ['개'];
+      }
+      if (pick.length === 1) units = pick;
+    }
     if (num.n) head = units.map(function (u) { var k = clsKoNum(num.n, sino); return k + (/^\d/.test(k) ? '' : ' ') + u; }).join('·');
     else head = (num.ko || '') + ' ' + units.join('·');
     return head + ' — ' + lab[0] + ' ' + info.cl + ': ' + d[2];
@@ -159,7 +173,7 @@ function applyCls(id, list) {
     var info = clsLookup(id, list[i - 1] && list[i - 1].w, it.w, list[i + 1] && list[i + 1].w);
     if (!info) return;
     var om = String(it.mean || '').indexOf(T('w_omit')) >= 0;
-    it.mean = clsText(info) + (om ? ' ' + T('w_omit') : '');
+    it.mean = clsText(info, om ? '' : it.mean, list.slice(i + 1, i + 4).map(function (x) { return x.w; })) + (om ? ' ' + T('w_omit') : '');
   });
 }
 
